@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ชุดห้อง 2/10 • P.TECH แจ้งเตือนการแต่งกาย &amp; ตารางเรียน</title>
+  <meta name="description" content="เว็บแจ้งเตือนการใส่ชุดไปวิทยาลัยของห้อง 2/10 สไตล์ Bento Pastel พร้อมตารางเรียน กล้องตรวจสีเสื้อ วิดเจ็ตหน้าจอหลัก และแจ้งเตือน 18:00 น. / 05:00 น." />
+  <meta name="theme-color" content="#FAF8F3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ชุดห้อง 2/10" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Noto+Serif+Thai:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Standalone Widget View (activated when ?mode=widget) -->
+  <div id="standaloneWidgetView" class="standalone-widget-shell hidden">
+    <div class="standalone-widget-bar">
+      <span class="brand-badge">ห้อง 2/10 • โหมดวิดเจ็ต</span>
+      <div class="standalone-widget-actions">
+        <select id="standaloneWidgetSize" class="mini-select" aria-label="ขนาดวิดเจ็ต">
+          <option value="compact">2×2 กะทัดรัด</option>
+          <option value="medium" selected>4×2 แนวนอน</option>
+          <option value="full">4×4 เต็มสัปดาห์</option>
+        </select>
+        <button id="standaloneThemeBtn" class="icon-btn" type="button" title="สลับโหมดสี">🌓</button>
+        <a href="./index.html" class="pill-btn pill-btn-primary">เปิดเว็บเต็ม</a>
+      </div>
+    </div>
+    <div id="standaloneWidgetMount" class="standalone-widget-mount"></div>
+  </div>
+
+  <!-- Main Bento App Shell -->
+  <div id="mainAppShell" class="bento-app-shell">
+    <!-- Minimalist Floating Top Header -->
+    <header class="bento-topbar">
+      <div class="brand-group">
+        <div class="brand-badge-pill" aria-hidden="true">2/10</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>ชุดห้อง 2/10</h1>
+            <span class="room-tag">P.TECH ขอนแก่น</span>
+          </div>
+          <p class="brand-subtitle" id="liveClockLabel">กำลังโหลดวันและเวลา...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="countdown-pill" id="nextAlertCountdown" title="เวลานับถอยหลังสู่การแจ้งเตือนรอบถัดไป">
+          <span class="pulse-dot"></span>
+          <span id="nextAlertCountdownText">รอคำนวณเวลาแจ้งเตือน...</span>
+        </div>
+
+        <button id="quickDetectBtn" class="pill-btn" type="button" data-goto-tab="detector">
+          <span>📷</span>
+          <span>ตรวจสีเสื้อ</span>
+        </button>
+
+        <button id="quickNotifyBtn" class="pill-btn" type="button" data-goto-tab="alerts">
+          <span>🔔</span>
+          <span id="notifStatusBadge">แจ้งเตือน</span>
+        </button>
+
+        <button id="quickWidgetBtn" class="pill-btn" type="button" data-goto-tab="widget">
+          <span>📱</span>
+          <span>วิดเจ็ต</span>
+        </button>
+
+        <button id="installPwaBtn" class="pill-btn pill-btn-dark hidden" type="button">
+          <span>📲</span>
+          <span>ติดตั้งแอป</span>
+        </button>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="สลับโหมดสว่าง/มืด" title="สลับธีมสว่าง/มืด">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- In-App Alert Banner (Displayed on 18:00 / 05:00 or Test) -->
+    <div id="inAppAlertBanner" class="in-app-alert hidden" role="alert">
+      <div class="in-app-alert-content">
+        <div class="in-app-alert-icon" id="inAppAlertEmoji">🔔</div>
+        <div>
+          <strong id="inAppAlertTitle">การแจ้งเตือนชุดวิทยาลัย</strong>
+          <p id="inAppAlertBody">รายละเอียดการแจ้งเตือน</p>
+        </div>
+      </div>
+      <button id="dismissAlertBannerBtn" class="icon-btn" type="button" aria-label="ปิดการแจ้งเตือน">✕</button>
+    </div>
+
+    <!-- SIGNATURE GIVINGLI BENTO GRID -->
+    <section class="givingli-bento-grid" aria-label="ภาพรวมห้อง 2/10 แบบ Bento">
+      <!-- TILE 1 (Tall Left - Lavender): Today's Outfit Spotlight -->
+      <article id="todayHeroCard" class="bento-tile tile-lavender">
+        <div class="tile-header">
+          <div class="tile-title-wrap">
+            <h2 class="bento-serif-title" id="todayOutfitTitle">ชุดนักศึกษา</h2>
+            <div class="tile-badges-row">
+              <span class="tile-pill" id="todayDayBadge">วันนี้</span>
+              <span class="tile-pill tile-pill-warn hidden" id="eveningModeBadge">🌙 เตรียมพรุ่งนี้</span>
+            </div>
+          </div>
+          <span class="english-sub" id="todayEnglishName">Today's Outfit</span>
+        </div>
+
+        <p class="bento-eyebrow" id="todayEyebrow">ชุดที่ต้องใส่ไปวิทยาลัยวันนี้</p>
+
+        <!-- Tilted Polaroid + Artwork Cards (Givingli Customization look) -->
+        <div class="bento-polaroid-stage">
+          <div class="polaroid-card polaroid-back" aria-hidden="true">
+            <div class="polaroid-sticker">P.TECH</div>
+            <div class="polaroid-mini-day">ห้อง 2/10</div>
+          </div>
+          <div class="polaroid-card polaroid-front">
+            <div class="polaroid-art" id="todayOutfitArt"></div>
+            <div class="polaroid-caption">
+              <strong id="todayOutfitTagline">สุภาพ เรียบร้อย พร้อมเข้าเรียน</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating White Toolbar (Givingli Toolbar look) -->
+        <div class="floating-toolbar" aria-label="ทางลัดจัดการชุดและตาราง">
+          <button type="button" class="ft-item" data-goto-tab="schedule">
+            <span class="ft-icon">📅</span>
+            <span class="ft-label">ตารางเรียน</span>
+          </button>
+          <button type="button" class="ft-item" data-goto-tab="detector">
+            <span class="ft-icon">📷</span>
+            <span class="ft-label">ตรวจสีเสื้อ</span>
+          </button>
+          <button type="button" class="ft-item" data-goto-tab="alerts">
+            <span class="ft-icon">⏰</span>
+            <span class="ft-label">18:00/05:00</span>
+          </button>
+          <button type="button" class="ft-item" data-goto-tab="widget">
+            <span class="ft-icon">📱</span>
+            <span class="ft-label">วิดเจ็ต</span>
+          </button>
+        </div>
+
+        <ul class="checklist" id="todayChecklist"></ul>
+
+        <div class="hero-class-summary" id="todayClassSummary">
+          <span>📚 กำลังตรวจสอบตารางเรียน...</span>
+        </div>
+      </article>
+
+      <!-- TILE 2 (Top Right - Flamingo Pink): Scheduling & Next-Day Prep -->
+      <article id="tomorrowHeroCard" class="bento-tile tile-pink">
+        <div class="tile-pink-copy">
+          <h2 class="bento-serif-title">Scheduling</h2>
+          <p class="tile-sub" id="tomorrowEyebrow">แจ้งเตือนชุดวันถัดไปอัตโนมัติ</p>
+          <div class="tomorrow-inline-pill">
+            <span id="tomorrowDayBadge">วันถัดไป</span>
+            <span>•</span>
+            <strong id="tomorrowOutfitTitle">ชุดพละ</strong>
+          </div>
+          <p class="tile-desc" id="tomorrowOutfitSub">เตือนเตรียมชุดตอนเย็น 18:00 น. และ 05:00 น. ทุกเช้า</p>
+        </div>
+
+        <!-- Floating Tilted White Picker Mockup (5:00 AM / 18:00) -->
+        <div class="floating-picker-wrap">
+          <div class="floating-ticket-back" id="tomorrowOutfitArt" aria-hidden="true"></div>
+          <div class="floating-picker-card">
+            <div class="picker-q">เตือนเตรียมชุดเวลาไหน?</div>
+            <div class="picker-wheel">
+              <div class="picker-row muted" id="bentoScheduleSlotPrev">17:30 น. • เตรียมตัว</div>
+              <div class="picker-row active" id="bentoScheduleSlot1">18:00 น. • ชุดพรุ่งนี้</div>
+              <div class="picker-row active-sub" id="bentoScheduleSlot2">05:00 น. • เตือนเช้านี้</div>
+            </div>
+            <button id="testEveningAlertQuickBtn" class="picker-cta-btn" type="button">
+              🔔 ทดสอบเตือน 18:00 น.
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- TILE 3 (Middle Center - Matcha Green): Camera Shirt Color Detector -->
+      <article class="bento-tile tile-green" data-goto-tab="detector" role="button" tabindex="0">
+        <!-- Floating Dark Scanner Card (Givingli Wallet look) -->
+        <div class="floating-wallet-stack">
+          <div class="wallet-back-tab tab-sky"></div>
+          <div class="wallet-back-tab tab-peach"></div>
+          <div class="wallet-black-card">
+            <div class="wallet-card-top">
+              <span>กล่อง Detect • 2/10</span>
+              <span>📷</span>
+            </div>
+            <div class="wallet-card-mid">
+              <strong id="bentoDetectStatus">ตรวจสีเสื้อ</strong>
+              <span class="wallet-pill">สแกน</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tile-bottom-copy">
+          <h3 class="bento-serif-title">Shirt Scan</h3>
+          <p class="tile-desc">เปิดกล้องส่องผ่านกล่อง Detect เช็กสีเสื้อนักศึกษา &amp; ชุดพละให้เป๊ะ</p>
+        </div>
+      </article>
+
+      <!-- TILE 4 (Middle Right - Buttercup Yellow): Today / Tomorrow Class Inbox -->
+      <article class="bento-tile tile-yellow">
+        <div class="tile-yellow-head">
+          <h3 class="bento-serif-title">Class Inbox</h3>
+          <p class="tile-desc">สรุปคาบเรียนสำคัญที่กำลังจะถึง</p>
+        </div>
+
+        <div class="floating-inbox-card" id="tomorrowClassesPreview">
+          <div class="inbox-empty">ยังไม่มีวิชาเรียน</div>
+        </div>
+
+        <button type="button" class="tile-mini-link" data-goto-tab="schedule">+ จัดการตารางเรียนทั้งหมด →</button>
+      </article>
+
+      <!-- TILE 5 (Bottom Left - Apricot Peach): 5-Day Uniform Cards -->
+      <article class="bento-tile tile-peach">
+        <div class="tile-peach-copy">
+          <h3 class="bento-serif-title">ห้อง 2/10</h3>
+          <p class="tile-desc">ตารางใส่ชุดไปวิทยาลัย จันทร์ – ศุกร์ กดที่วันเพื่อดูหรือเพิ่มตารางเรียน</p>
+          <div class="strip-tools">
+            <button id="toggleCustomizeOutfitsBtn" class="bento-mini-btn" type="button">✏️ ปรับชุดรายวัน</button>
+            <button id="resetOutfitsBtn" class="bento-mini-btn hidden" type="button">↺ รีเซ็ต 2/10</button>
+          </div>
+        </div>
+
+        <div id="weeklyOutfitStrip" class="fanned-outfit-grid"></div>
+      </article>
+
+      <!-- TILE 6 (Bottom Right - Powder Sky Blue): iPhone Reminder & Home Widget -->
+      <article class="bento-tile tile-blue" data-goto-tab="widget" role="button" tabindex="0">
+        <div class="tile-blue-head">
+          <h3 class="bento-serif-title">Reminders</h3>
+          <p class="tile-desc">ไม่พลาดทุกชุด 18:00 &amp; 05:00 พร้อมวิดเจ็ตหน้าจอหลัก</p>
+        </div>
+
+        <!-- Realistic iPhone Top Bezel Peeking Up -->
+        <div class="iphone-peek-frame">
+          <div class="iphone-status-bar">
+            <span id="bentoPhoneTime">18:00</span>
+            <div class="iphone-dynamic-island"></div>
+            <span>5G</span>
+          </div>
+          <div class="iphone-notif-bubble">
+            <div class="iphone-notif-icon">🎓</div>
+            <div class="iphone-notif-text">
+              <strong id="bentoPhoneNotifTitle">ห้อง 2/10 • เตรียมชุดพรุ่งนี้</strong>
+              <span id="bentoPhoneNotifBody">แตะเพื่อตั้งค่าแจ้งเตือนหรือทำวิดเจ็ต</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Functional Tabs -->
+    <nav class="tab-bar" aria-label="เมนูจัดการระบบ">
+      <button class="tab-btn active" type="button" data-tab="schedule">
+        <span>📚</span>
+        <span>ตารางเรียน (<span id="totalClassCountBadge">0</span>)</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="detector">
+        <span>📷</span>
+        <span>ตรวจสีเสื้อ (กล่อง Detect)</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="alerts">
+        <span>🔔</span>
+        <span>แจ้งเตือน 18:00 &amp; 05:00</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="widget">
+        <span>📱</span>
+        <span>วิดเจ็ตหน้าจอหลัก</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: Class Schedule Manager -->
+    <section id="tab-schedule" class="tab-panel active">
+      <div class="bento-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="bento-serif-title">ตารางเรียนห้อง 2/10</h2>
+            <p>เพิ่ม แก้ไข และจัดการรายวิชาในแต่ละวัน ข้อมูลจะแสดงใน Class Inbox และแจ้งเตือนอัตโนมัติ</p>
+          </div>
+          <div class="panel-header-actions">
+            <div class="segmented-control" role="group" aria-label="มุมมองตารางเรียน">
+              <button id="viewDailyBtn" class="seg-btn active" type="button">รายวัน</button>
+              <button id="viewWeeklyBtn" class="seg-btn" type="button">รวมทั้งสัปดาห์</button>
+            </div>
+            <button id="addClassBtn" class="pill-btn pill-btn-dark" type="button">+ เพิ่มวิชาเรียน</button>
+          </div>
+        </div>
+
+        <div id="scheduleDailyContainer">
+          <div id="scheduleDayTabs" class="day-tabs" role="tablist" aria-label="เลือกวันเรียน"></div>
+          <div id="selectedDayBanner" class="selected-day-banner"></div>
+          <div id="classListContainer" class="class-list"></div>
+        </div>
+
+        <div id="scheduleWeeklyContainer" class="weekly-matrix-wrap hidden">
+          <div id="weeklyMatrixGrid" class="weekly-matrix-grid"></div>
+        </div>
+
+        <div class="utility-footer">
+          <div class="utility-group">
+            <button id="loadSampleScheduleBtn" class="ghost-btn" type="button">✨ ใส่ตารางตัวอย่าง</button>
+            <button id="clearScheduleBtn" class="ghost-btn danger-text" type="button">🗑️ ล้างตารางทั้งหมด</button>
+          </div>
+          <div class="utility-group">
+            <button id="shareScheduleBtn" class="pill-btn" type="button">🔗 แชร์ตารางให้เพื่อน 2/10</button>
+            <button id="exportJsonBtn" class="ghost-btn" type="button">⬇ ส่งออก JSON</button>
+            <label class="ghost-btn file-label">
+              ⬆ นำเข้า JSON
+              <input id="importJsonInput" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Camera Shirt Color Detector -->
+    <section id="tab-detector" class="tab-panel">
+      <div class="detector-layout">
+        <div class="bento-panel detector-stage-box">
+          <div class="panel-header">
+            <div>
+              <h2 class="bento-serif-title">ตรวจสีเสื้อด้วยกล้อง &amp; กล่อง Detect</h2>
+              <p>นำเสื้อเข้ามาใน <strong>กล่อง Detect</strong> หรือแตะบนภาพเพื่อเลื่อนตำแหน่งกล่อง ระบบจะตรวจเช็กสีเสื้อให้ทันที</p>
+            </div>
+            <div class="control-group">
+              <span class="control-label">ขนาดกล่อง:</span>
+              <div class="segmented-control">
+                <button class="seg-btn box-size-btn" type="button" data-boxsize="small">S</button>
+                <button class="seg-btn box-size-btn active" type="button" data-boxsize="medium">M</button>
+                <button class="seg-btn box-size-btn" type="button" data-boxsize="large">L</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="detector-target-bar">
+            <label for="detectorTargetSelect">ตรวจเทียบกับชุดของ:</label>
+            <select id="detectorTargetSelect" class="mini-select">
+              <option value="today">วันนี้</option>
+              <option value="tomorrow">พรุ่งนี้ (เตรียมชุดวันถัดไป)</option>
+              <option value="1">วันจันทร์ (ชุดนักศึกษา)</option>
+              <option value="2">วันอังคาร (ชุดพละ)</option>
+              <option value="3">วันพุธ (ชุดพละ)</option>
+              <option value="4">วันพฤหัสบดี (ชุดนักศึกษา)</option>
+              <option value="5">วันศุกร์ (ชุดไปรเวท)</option>
+            </select>
+            <span id="detectorExpectedChip" class="expected-outfit-chip">ชุดที่ต้องใส่: ชุดนักศึกษา</span>
+          </div>
+
+          <div id="detectorViewport" class="detector-viewport" title="แตะหรือคลิกบนภาพเพื่อย้ายตำแหน่งกล่อง Detect">
+            <video id="detectorVideo" class="detector-media hidden" playsinline muted></video>
+            <img id="detectorImage" class="detector-media hidden" alt="ภาพเสื้อสำหรับตรวจสอบ" />
+
+            <div id="detectorEmptyPlaceholder" class="detector-placeholder">
+              <div class="placeholder-icon">📷</div>
+              <h4>พร้อมตรวจสอบสีเสื้อห้อง 2/10</h4>
+              <p>กดปุ่ม <strong>"เปิดกล้องตรวจ"</strong> หรือ <strong>"อัปโหลดรูปเสื้อ"</strong> เพื่อให้กล่อง Detect วิเคราะห์สีเสื้ออัตโนมัติ</p>
+            </div>
+
+            <div id="detectionBoxOverlay" class="detect-box status-idle hidden" aria-live="polite">
+              <span class="detect-corner tl"></span>
+              <span class="detect-corner tr"></span>
+              <span class="detect-corner bl"></span>
+              <span class="detect-corner br"></span>
+              <div class="detect-scan-line"></div>
+              <div id="detectBoxLabel" class="detect-box-label">กล่อง Detect • รอสแกน</div>
+            </div>
+          </div>
+
+          <div class="detector-controls">
+            <button id="startCameraBtn" class="pill-btn pill-btn-dark" type="button">📷 เปิดกล้องตรวจ</button>
+            <button id="stopCameraBtn" class="pill-btn danger-text hidden" type="button">⏹ ปิดกล้อง</button>
+            <button id="switchCameraBtn" class="pill-btn hidden" type="button">🔄 สลับกล้อง (หน้า/หลัง)</button>
+            <button id="freezeCameraBtn" class="pill-btn hidden" type="button">⏸ หยุดภาพตรวจ</button>
+            <label class="pill-btn file-label">
+              🖼️ อัปโหลดรูปเสื้อ
+              <input id="detectorImageUpload" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+          <p id="cameraErrorMsg" class="form-error hidden"></p>
+        </div>
+
+        <div class="detector-side-col">
+          <div id="detectorVerdictCard" class="bento-panel verdict-card status-idle">
+            <div class="verdict-top">
+              <span id="verdictBadge" class="verdict-badge">รอสแกน</span>
+              <span id="verdictConfidence" class="verdict-confidence">ความมั่นใจ —%</span>
+            </div>
+            <h3 id="verdictHeadline">วางเสื้อให้อยู่ในกรอบกล่อง Detect</h3>
+            <p id="verdictDetail" class="verdict-detail">ระบบจะวัดสีจากพิกเซลภายในกรอบกล่อง Detect และเทียบกับชุดของวันที่เลือก</p>
+
+            <div class="detected-swatch-box">
+              <div id="detectedColorSwatch" class="detected-swatch" style="background:#94a3b8"></div>
+              <div>
+                <div class="swatch-cap">สีที่ตรวจพบในกล่อง Detect</div>
+                <strong id="detectedColorName">ยังไม่ได้สแกน</strong>
+                <div id="detectedRunnerUp" class="swatch-sub">—</div>
+              </div>
+            </div>
+
+            <div class="confidence-track" aria-hidden="true">
+              <div id="confidenceFill" class="confidence-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="bento-panel">
+            <div class="pe-config-head">
+              <h3>🎨 ตั้งค่าสีเสื้อ "ชุดพละ" ของห้อง 2/10</h3>
+              <p>เลือกสีเสื้อพละของวิทยาลัย (เลือกได้มากกว่า 1 สี) เพื่อใช้ตรวจในวันอังคารและวันพุธ</p>
+            </div>
+
+            <div id="peColorPickerGrid" class="pe-color-grid"></div>
+
+            <div class="pe-config-actions">
+              <button id="calibratePeFromBoxBtn" class="pill-btn pill-btn-dark" type="button">
+                🎯 ใช้สีในกล่อง Detect เป็นสีชุดพละ
+              </button>
+              <button id="resetPeColorsBtn" class="ghost-btn" type="button">↺ ค่าเริ่มต้น</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Notification Center (18:00 & 05:00) -->
+    <section id="tab-alerts" class="tab-panel">
+      <div class="alerts-layout">
+        <div class="bento-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="bento-serif-title">ระบบแจ้งเตือน 18:00 น. และ 05:00 น.</h2>
+              <p>แจ้งเตือนชุดวันถัดไปทุกเย็นเวลา 18:00 น. และเตือนก่อนไปวิทยาลัยทุกเช้าเวลา 05:00 น.</p>
+            </div>
+            <button id="requestPermissionBtn" class="pill-btn pill-btn-dark" type="button">
+              🔔 เปิดสิทธิ์แจ้งเตือนเบราว์เซอร์
+            </button>
+          </div>
+
+          <div class="permission-status-bar" id="permissionStatusBar"></div>
+
+          <div class="alert-cards-grid">
+            <div class="alert-config-card alert-tint-pink">
+              <div class="alert-config-head">
+                <div>
+                  <span class="alert-badge evening">รอบเย็น • เตรียมชุดวันถัดไป</span>
+                  <h3>แจ้งเตือนช่วงเย็น</h3>
+                </div>
+                <label class="switch">
+                  <input id="eveningEnabledToggle" type="checkbox" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p class="alert-desc">แจ้งเตือนว่า <strong>วันพรุ่งนี้</strong> ต้องใส่ชุดอะไร พร้อมสรุปวิชาคาบแรก</p>
+              <div class="alert-time-row">
+                <label for="eveningTimeInput">เวลาแจ้งเตือน:</label>
+                <input id="eveningTimeInput" class="time-input" type="time" value="18:00" />
+                <button id="testEveningBtn" class="pill-btn" type="button">ทดสอบรอบเย็น</button>
+              </div>
+            </div>
+
+            <div class="alert-config-card alert-tint-yellow">
+              <div class="alert-config-head">
+                <div>
+                  <span class="alert-badge morning">รอบเช้า • ก่อนไปวิทยาลัย</span>
+                  <h3>แจ้งเตือนทุกเช้า</h3>
+                </div>
+                <label class="switch">
+                  <input id="morningEnabledToggle" type="checkbox" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p class="alert-desc">แจ้งเตือนชุดที่ต้องใส่ <strong>เช้าวันนี้</strong> เพื่อความมั่นใจก่อนออกจากบ้าน</p>
+              <div class="alert-time-row">
+                <label for="morningTimeInput">เวลาแจ้งเตือน:</label>
+                <input id="morningTimeInput" class="time-input" type="time" value="05:00" />
+                <button id="testMorningBtn" class="pill-btn" type="button">ทดสอบรอบเช้า</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-extra-options">
+            <label class="checkbox-row">
+              <input id="includeWeekendToggle" type="checkbox" checked />
+              <span>แจ้งเตือนทุกวันรวมวันเสาร์-อาทิตย์ (วันอาทิตย์ 18:00 น. จะเตือนชุดวันจันทร์)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="soundEnabledToggle" type="checkbox" checked />
+              <span>เล่นเสียงกระดิ่งแจ้งเตือนเบาๆ เมื่อถึงเวลาหรือเมื่อกดทดสอบ</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="bento-panel calendar-sync-card">
+          <div class="calendar-sync-badge">แนะนำสำหรับมือถือ (iPhone &amp; Android)</div>
+          <h3>📅 เพิ่มเสียงเตือนลงปฏิทินมือถือ (ตรงเวลา 100% แม้ปิดเว็บ)</h3>
+          <p>
+            เบราว์เซอร์บนมือถืออาจหยุดทำงานอัตโนมัติในตอนกลางคืนหากปิดแท็บไว้
+            ดาวน์โหลดไฟล์ <code>.ics</code> ด้านล่างเพื่อนำตารางแจ้งเตือน <strong>18:00 น.</strong> และ <strong>05:00 น.</strong>
+            (พร้อมชุดและตารางเรียนที่คุณบันทึกไว้) เข้าสู่ <strong>Apple Calendar</strong> หรือ <strong>Google Calendar</strong> ได้ทันที!
+          </p>
+          <div class="calendar-sync-actions">
+            <button id="downloadIcsBtn" class="pill-btn pill-btn-dark" type="button">
+              ⬇ ดาวน์โหลดการแจ้งเตือนลงปฏิทิน (.ics)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Home Screen Widget Studio -->
+    <section id="tab-widget" class="tab-panel">
+      <div class="widget-studio-grid">
+        <div class="bento-panel widget-preview-box">
+          <div class="panel-header">
+            <div>
+              <h2 class="bento-serif-title">ตัวอย่างวิดเจ็ตหน้าจอหลัก</h2>
+              <p>ปรับขนาดและสไตล์วิดเจ็ตตามต้องการ</p>
+            </div>
+          </div>
+
+          <div class="widget-controls-row">
+            <div class="control-group">
+              <span class="control-label">ขนาด:</span>
+              <div class="segmented-control">
+                <button class="seg-btn widget-size-btn" type="button" data-size="compact">2×2</button>
+                <button class="seg-btn widget-size-btn active" type="button" data-size="medium">4×2</button>
+                <button class="seg-btn widget-size-btn" type="button" data-size="full">4×4</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span class="control-label">สไตล์:</span>
+              <div class="segmented-control">
+                <button class="seg-btn widget-theme-btn active" type="button" data-wtheme="outfit">สีตามชุด</button>
+                <button class="seg-btn widget-theme-btn" type="button" data-wtheme="dark">ดาร์ก</button>
+                <button class="seg-btn widget-theme-btn" type="button" data-wtheme="light">สว่าง</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="widget-stage">
+            <div id="widgetPreviewMount"></div>
+          </div>
+
+          <div class="widget-stage-actions">
+            <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn pill-btn-dark">
+              🪟 เปิดหน้าต่างโหมดวิดเจ็ต
+            </a>
+            <button id="copyWidgetUrlBtn" class="pill-btn" type="button">
+              📋 คัดลอกลิงก์วิดเจ็ต
+            </button>
+          </div>
+        </div>
+
+        <div class="bento-panel widget-methods-box">
+          <h2 class="bento-serif-title">วิธีนำวิดเจ็ตลงหน้าจอหลักมือถือ</h2>
+          <p class="muted-text">เลือกวิธีที่ตรงกับเครื่องของคุณเพื่อให้ดูชุดและตารางเรียนห้อง 2/10 ได้จากหน้าจอหลักทันที</p>
+
+          <div class="method-card">
+            <div class="method-head">
+              <span class="method-num">1</span>
+              <div>
+                <h4>ติดตั้งเป็นแอป / ชอร์ตคัตหน้าจอหลัก (PWA)</h4>
+                <p>ใช้งานได้เหมือนแอปจริงทั้ง Android และ iPhone</p>
+              </div>
+            </div>
+            <div class="method-body">
+              <button id="studioInstallPwaBtn" class="pill-btn pill-btn-dark hidden" type="button">
+                📲 ติดตั้งแอปลงหน้าจอหลักตอนนี้
+              </button>
+              <div class="os-steps">
+                <div><strong>📱 iPhone (Safari):</strong> กดปุ่ม <strong>แชร์ (⬆️)</strong> ด้านล่าง → เลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></div>
+                <div><strong>🤖 Android (Chrome):</strong> กดเมนู <strong>⋮</strong> มุมขวาบน → เลือก <strong>"เพิ่มลงในหน้าจอหลัก"</strong> หรือ <strong>"ติดตั้งแอป"</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="method-card">
+            <div class="method-head">
+              <span class="method-num">2</span>
+              <div>
+                <h4>ภาพการ์ดวิดเจ็ต &amp; หน้าจอล็อก (ใช้ได้ทุกรุ่น 100%)</h4>
+                <p>สร้างรูปภาพความละเอียดสูงที่มีตารางชุดและตารางเรียนของคุณ</p>
+              </div>
+            </div>
+            <div class="method-body btn-row-wrap">
+              <button id="exportSquareWidgetPngBtn" class="pill-btn pill-btn-dark" type="button">
+                🖼️ ดาวน์โหลดภาพ Photo Widget (1:1)
+              </button>
+              <button id="exportWallpaperPngBtn" class="pill-btn" type="button">
+                📱 ดาวน์โหลดภาพหน้าจอล็อก (9:16)
+              </button>
+            </div>
+          </div>
+
+          <div class="method-card">
+            <div class="method-head">
+              <span class="method-num">3</span>
+              <div>
+                <h4>วิดเจ็ตหน้าจอโฮม iPhone แท้ (ผ่านแอป Scriptable)</h4>
+                <p>อัปเดตชุดวันนี้/พรุ่งนี้ และคาบเรียนแรกบนหน้าจอโฮมอัตโนมัติ</p>
+              </div>
+            </div>
+            <div class="method-body">
+              <div class="btn-row-wrap">
+                <button id="copyScriptableBtn" class="pill-btn" type="button">📋 คัดลอกโค้ด Scriptable</button>
+                <button id="toggleScriptableCodeBtn" class="ghost-btn" type="button">ดูโค้ดตัวอย่าง</button>
+              </div>
+              <pre id="scriptableCodePreview" class="code-preview hidden"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bento-footer">
+      <p>🎓 <strong>ห้อง 2/10 • วิทยาลัยเทคโนโลยีขอนแก่น (P.TECH)</strong> — จันทร์/พฤหัสฯ: ชุดนักศึกษา • อังคาร/พุธ: ชุดพละ • ศุกร์: ชุดไปรเวท • แจ้งเตือน 18:00 น. และ 05:00 น.</p>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Class Modal -->
+  <div id="classModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
+    <div class="modal-card bento-panel">
+      <div class="modal-head">
+        <h3 id="classModalTitle">เพิ่มวิชาเรียน</h3>
+        <button id="closeClassModalBtn" class="icon-btn" type="button" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+
+      <form id="classForm" class="modal-form">
+        <input type="hidden" id="classIdInput" />
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="classDaySelect">วันเรียน</label>
+            <select id="classDaySelect" required>
+              <option value="1">วันจันทร์ (ชุดนักศึกษา)</option>
+              <option value="2">วันอังคาร (ชุดพละ)</option>
+              <option value="3">วันพุธ (ชุดพละ)</option>
+              <option value="4">วันพฤหัสบดี (ชุดนักศึกษา)</option>
+              <option value="5">วันศุกร์ (ชุดไปรเวท)</option>
+              <option value="6">วันเสาร์</option>
+              <option value="0">วันอาทิตย์</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="classCodeInput">รหัสวิชา (ไม่บังคับ)</label>
+            <input id="classCodeInput" type="text" placeholder="เช่น 20204-2001" maxlength="30" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="classSubjectInput">ชื่อวิชา *</label>
+          <input id="classSubjectInput" type="text" placeholder="เช่น การพัฒนาเว็บไซต์, คณิตศาสตร์" required maxlength="80" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="classStartInput">เวลาเริ่ม *</label>
+            <input id="classStartInput" type="time" value="08:30" required />
+          </div>
+          <div class="form-field">
+            <label for="classEndInput">เวลาสิ้นสุด *</label>
+            <input id="classEndInput" type="time" value="10:30" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="classRoomInput">ห้องเรียน / อาคาร</label>
+            <input id="classRoomInput" type="text" placeholder="เช่น อาคาร 4 ห้อง 423" maxlength="50" />
+          </div>
+          <div class="form-field">
+            <label for="classTeacherInput">อาจารย์ผู้สอน</label>
+            <input id="classTeacherInput" type="text" placeholder="เช่น อ.ณัฐพล" maxlength="50" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>สีแท็กวิชา</label>
+          <div id="colorPickerRow" class="color-picker-row"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="classNoteInput">หมายเหตุเพิ่มเติม</label>
+          <input id="classNoteInput" type="text" placeholder="เช่น เตรียมโน้ตบุ๊ก, ส่งงานท้ายคาบ" maxlength="100" />
+        </div>
+
+        <p id="classFormError" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="cancelClassModalBtn" class="ghost-btn" type="button">ยกเลิก</button>
+          <button class="pill-btn pill-btn-dark" type="submit">💾 บันทึกวิชาเรียน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/notifications.js"></script>
+  <script defer src="./js/widget-studio.js"></script>
+  <script defer src="./js/camera-detect.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

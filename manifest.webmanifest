@@ -1,0 +1,56 @@
+{
+  "name": "P.TECH ห้อง 2/10 • แจ้งเตือนชุดไปวิทยาลัย",
+  "short_name": "P.TECH 2/10",
+  "description": "ระบบแจ้งเตือนการใส่ชุดไปวิทยาลัย ห้อง 2/10 สไตล์วิทยาลัยเทคโนโลยีขอนแก่น (P.TECH) พร้อมตารางเรียน กล้องตรวจสีเสื้อ วิดเจ็ตหน้าจอหลัก และแจ้งเตือน 18:00 น. / 05:00 น.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf8f3",
+  "theme_color": "#cbbceb",
+  "lang": "th",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "โหมดวิดเจ็ต (ดูชุดวันนี้ & พรุ่งนี้)",
+      "short_name": "วิดเจ็ต 2/10",
+      "description": "เปิดหน้าวิดเจ็ตขนาดกะทัดรัดสำหรับหน้าจอหลัก",
+      "url": "./index.html?mode=widget",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "ตรวจสีเสื้อ (กล่อง Detect)",
+      "short_name": "ตรวจสีเสื้อ",
+      "description": "เปิดกล้องตรวจเช็กสีเสื้อกับกล่อง Detect",
+      "url": "./index.html#detector",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "ตารางเรียนห้อง 2/10",
+      "short_name": "ตารางเรียน",
+      "description": "เปิดดูและแก้ไขตารางเรียนรายวัน",
+      "url": "./index.html#schedule",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
