@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ptechBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="55%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#0B2447"/>
+    </linearGradient>
+    <linearGradient id="ptechShirt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#ptechBg)"/>
+  <circle cx="410" cy="108" r="90" fill="#FFFFFF" fill-opacity="0.12"/>
+  <circle cx="96" cy="420" r="110" fill="#38BDF8" fill-opacity="0.15"/>
+  <!-- P.TECH White Shirt + Sky Blue Tie -->
+  <path d="M168 136 L214 114 C232 132 280 132 298 114 L344 136 L396 196 L354 236 L332 214 L332 372 C332 384 322 394 310 394 L202 394 C190 394 180 384 180 372 L180 214 L158 236 L116 196 Z" fill="url(#ptechShirt)"/>
+  <path d="M214 114 L256 172 L298 114 C280 132 232 132 214 114 Z" fill="#CBD5E1"/>
+  <path d="M248 164 L264 164 L270 256 L256 276 L242 256 Z" fill="#0284C7"/>
+  <!-- Room Badge 2/10 -->
+  <rect x="272" y="316" width="184" height="92" rx="30" fill="#0B2447" fill-opacity="0.95"/>
+  <rect x="276" y="320" width="176" height="84" rx="26" fill="none" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="3"/>
+  <text x="364" y="378" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle">2/10</text>
+</svg>
