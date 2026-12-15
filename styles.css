@@ -250,6 +250,18 @@ select {
   border-color: transparent;
 }
 
+.pill-btn-apk {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+}
+
+.pill-btn-apk:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.36);
+}
+
 .ghost-btn {
   display: inline-flex;
   align-items: center;

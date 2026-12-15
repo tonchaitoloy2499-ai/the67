@@ -283,6 +283,18 @@
       border-color: transparent;
     }
 
+    .pill-btn-apk {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+
+    .pill-btn-apk:hover {
+      background: linear-gradient(135deg, #059669, #047857);
+      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.36);
+    }
+
     .ghost-btn {
       display: inline-flex;
       align-items: center;
@@ -3222,9 +3234,15 @@
           <span>วิดเจ็ต</span>
         </button>
 
+        <a id="topDownloadApkBtn" class="pill-btn pill-btn-apk" href="./PTECH-Room-2-10.apk" download="PTECH-Room-2-10.apk"
+          title="ดาวน์โหลดไฟล์ติดตั้งแอป Android (.apk)">
+          <span>🤖</span>
+          <span>โหลด APK</span>
+        </a>
+
         <button id="installPwaBtn" class="pill-btn pill-btn-dark" type="button">
           <span>⬇️</span>
-          <span>โหลดแอปลงเครื่อง</span>
+          <span>โหลดเว็บออฟไลน์</span>
         </button>
 
         <div id="authActionGroup" class="auth-topbar-group">
@@ -3258,17 +3276,18 @@
         <img src="./icon-192.png" alt="ไอคอนแอปชุดห้อง 2/10" class="install-hero-icon" />
         <div>
           <div class="install-hero-title">
-            <strong>ดาวน์โหลดแอปชุดห้อง 2/10 ลงเครื่องได้เลย</strong>
-            <span id="installReadyBadge" class="install-ready-pill hidden">พร้อมติดตั้ง 1 คลิก</span>
+            <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.0 พร้อมโหลด</span>
           </div>
-          <p id="installBannerSub">กดปุ่มเพื่อดาวน์โหลดไฟล์แอปลงเครื่อง เปิดใช้งานได้ทันทีไม่ต้องผ่านเมนูเบราว์เซอร์
-            (รองรับมือถือ &amp; คอมฯ)
+          <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
         </div>
       </div>
       <div class="install-hero-actions">
+        <a id="bannerDownloadApkBtn" class="pill-btn pill-btn-apk" href="./PTECH-Room-2-10.apk"
+          download="PTECH-Room-2-10.apk">🤖 ดาวน์โหลดแอป Android (.apk)</a>
         <button id="bannerDirectDownloadBtn" class="pill-btn pill-btn-dark" type="button">⬇️
-          ดาวน์โหลดลงเครื่องเลย</button>
+          ไฟล์เว็บ (.html)</button>
         <button id="bannerInstallBtn" class="pill-btn" type="button">📲 ปักหมุดหน้าจอโฮม</button>
         <button id="dismissInstallBannerBtn" class="icon-btn" type="button" aria-label="ซ่อนแถบดาวน์โหลดแอป"
           title="ซ่อนไว้ก่อน">✕</button>
@@ -3409,17 +3428,19 @@
 
         <div class="home-widget-side">
           <div>
-            <h3>ดาวน์โหลดแอป &amp; ปักหมุดไว้บนหน้าจอหลัก</h3>
+            <h3>ดาวน์โหลดแอป Android (.apk) &amp; ปักหมุดหน้าจอหลัก</h3>
             <p>
               ดูชุดนักศึกษา ชุดพละ หรือชุดไปรเวทได้จากหน้าจอหลักทันที
-              กดปุ่ม <strong>"⬇️ ดาวน์โหลดแอปลงเครื่อง"</strong> เพื่อเก็บไฟล์แอปไว้เปิดใช้งานบนมือถือ/คอมฯ
-              ได้เลยโดยไม่ต้องผ่านเบราว์เซอร์
+              กดปุ่ม <strong>"🤖 โหลดแอป Android (.apk)"</strong> เพื่อติดตั้งลงเครื่อง Android หรือกด
+              <strong>"⬇️ โหลดไฟล์เว็บลงเครื่อง"</strong> เพื่อเปิดใช้งานแบบออฟไลน์
             </p>
           </div>
 
           <div class="home-widget-quick-grid">
+            <a id="homeDownloadApkBtn" class="pill-btn pill-btn-apk" href="./PTECH-Room-2-10.apk"
+              download="PTECH-Room-2-10.apk">🤖 โหลดแอป Android (.apk)</a>
             <button id="homeWidgetNotifyBtn" class="pill-btn pill-btn-dark" type="button">🔔 กดส่งแจ้งเตือนชุด</button>
-            <button id="homeInstallWidgetBtn" class="pill-btn" type="button">⬇️ ดาวน์โหลดแอปลงเครื่อง</button>
+            <button id="homeInstallWidgetBtn" class="pill-btn" type="button">⬇️ ไฟล์เว็บลงเครื่อง (.html)</button>
             <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn">🪟
               เปิดหน้าต่างวิดเจ็ต</a>
             <button id="homeDevNotifyBtn" class="pill-btn" type="button">🛠️ แจ้งเตือนผู้พัฒนา</button>
@@ -3429,8 +3450,7 @@
             <div><strong>📱 iPhone:</strong> กดปุ่ม <strong>แชร์ (⬆️)</strong> ใน Safari → เลือก
               <strong>"เพิ่มไปยังหน้าจอโฮม"</strong>
             </div>
-            <div><strong>🤖 Android:</strong> กดเมนู <strong>⋮</strong> ใน Chrome → เลือก
-              <strong>"เพิ่มลงในหน้าจอหลัก"</strong>
+            <div><strong>🤖 Android:</strong> กด <strong>"🤖 โหลดแอป Android (.apk)"</strong> แล้วแตะติดตั้งได้เลย (หรือเมนู <strong>⋮</strong> → ติดตั้งแอป)
             </div>
           </div>
         </div>
@@ -3941,8 +3961,12 @@
             </div>
             <div class="method-body">
               <div class="btn-row-wrap" style="margin-bottom:8px;">
+                <a id="studioDownloadApkBtn" class="pill-btn pill-btn-apk" href="./PTECH-Room-2-10.apk"
+                  download="PTECH-Room-2-10.apk">
+                  🤖 ดาวน์โหลดแอป Android (.apk)
+                </a>
                 <button id="studioDirectDownloadBtn" class="pill-btn pill-btn-dark" type="button">
-                  ⬇️ ดาวน์โหลดไฟล์แอปลงเครื่อง (.html)
+                  ⬇️ ดาวน์โหลดไฟล์เว็บออฟไลน์ (.html)
                 </button>
                 <button id="studioInstallPwaBtn" class="pill-btn" type="button">
                   📲 ปักหมุดลงหน้าจอโฮม (PWA / iPhone)
@@ -3952,8 +3976,7 @@
                 <div><strong>📱 iPhone (Safari):</strong> กดปุ่ม <strong>แชร์ (⬆️)</strong> ด้านล่าง → เลือก
                   <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong>
                 </div>
-                <div><strong>🤖 Android (Chrome):</strong> กดเมนู <strong>⋮</strong> มุมขวาบน → เลือก
-                  <strong>"เพิ่มลงในหน้าจอหลัก"</strong> หรือ <strong>"ติดตั้งแอป"</strong>
+                <div><strong>🤖 Android:</strong> กดปุ่ม <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบนแล้วแตะติดตั้งไฟล์ <code>PTECH-Room-2-10.apk</code> ได้ทันที
                 </div>
               </div>
             </div>
@@ -4182,8 +4205,12 @@
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <a id="guideDownloadApkBtn" class="pill-btn pill-btn-apk" style="flex:1;" href="./PTECH-Room-2-10.apk"
+          download="PTECH-Room-2-10.apk">
+          🤖 ดาวน์โหลดแอป Android (.apk)
+        </a>
         <button id="guideDownloadAppBtn" class="pill-btn pill-btn-dark" style="flex:1;" type="button">
-          ⬇️ ดาวน์โหลดไฟล์แอปลงเครื่อง (.html)
+          ⬇️ โหลดไฟล์เว็บ (.html)
         </button>
         <button id="guideDownloadIosProfileBtn" class="pill-btn" style="flex:1;" type="button">
           🍎 โหลดโปรไฟล์ไอคอน iPhone
@@ -4207,10 +4234,10 @@
         </div>
         <div id="guideStepAndroid" class="guide-step-item">
           <span id="guideTagAndroid" class="guide-device-tag hidden">เครื่องของคุณ (Android)</span><br />
-          <strong>🤖 Android (Chrome / Edge):</strong><br />
-          1) แตะปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์<br />
-          2) กด <strong>"ติดตั้งแอป" (Install app)</strong> หรือ <strong>"เพิ่มลงในหน้าจอหลัก"</strong><br />
-          3) กดยืนยันติดตั้ง ไอคอนแอปจะปรากฏบนหน้าจอหลักทันที
+          <strong>🤖 Android (ติดตั้งไฟล์ APK โดยตรง):</strong><br />
+          1) แตะปุ่มสีเขียว <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบน<br />
+          2) เปิดไฟล์ <code>PTECH-Room-2-10.apk</code> ที่โหลดเสร็จ แล้วกด <strong>"ติดตั้ง"</strong> (อนุญาตติดตั้งแอปที่ไม่รู้จักหากเครื่องถาม)<br />
+          3) หรือเปิดใน Chrome แล้วกดเมนู <strong>⋮ → "ติดตั้งแอป" (Install app)</strong>
         </div>
         <div id="guideStepDesktop" class="guide-step-item">
           <span id="guideTagDesktop" class="guide-device-tag hidden">เครื่องของคุณ (คอมพิวเตอร์)</span><br />
@@ -7197,17 +7224,27 @@ Script.complete();`;
         const subEl = document.getElementById('installBannerSub');
         const topBtn = document.getElementById('installPwaBtn');
         const studioBtn = document.getElementById('studioInstallPwaBtn');
+        const apkButtons = [
+          document.getElementById('topDownloadApkBtn'),
+          document.getElementById('bannerDownloadApkBtn'),
+          document.getElementById('homeDownloadApkBtn'),
+          document.getElementById('studioDownloadApkBtn')
+        ];
 
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
-        if (readyBadge) readyBadge.classList.toggle('hidden', !hasNative || isAndroidApk);
+        if (readyBadge) {
+          readyBadge.classList.toggle('hidden', isAndroidApk);
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.0 พร้อมโหลด';
+        }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
+        apkButtons.forEach((btn) => btn?.classList.toggle('hidden', isAndroidApk));
 
         if (subEl) {
           if (hasNative) {
-            subEl.textContent = 'กด "⬇️ ดาวน์โหลดลงเครื่องเลย" เพื่อโหลดไฟล์แอป หรือกด "📲 ปักหมุดหน้าจอโฮม" ติดตั้งใน 1 คลิก';
+            subEl.textContent = 'กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อโหลดไฟล์ติดตั้ง หรือกด "📲 ปักหมุดหน้าจอโฮม" ติดตั้งใน 1 คลิก';
           } else {
-            subEl.textContent = 'กด "⬇️ ดาวน์โหลดลงเครื่องเลย" เพื่อบันทึกไฟล์แอปไว้เปิดใช้งานได้ทันทีโดยไม่ต้องผ่านเมนูเบราว์เซอร์';
+            subEl.textContent = 'กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android หรือกด "⬇️ ไฟล์เว็บ (.html)" เพื่อใช้งานออฟไลน์';
           }
         }
       }
@@ -7244,6 +7281,12 @@ Script.complete();`;
         clone.querySelectorAll('a[href="./index.html"]').forEach((a) => {
           a.setAttribute('href', '?');
         });
+        if (/^https?:$/i.test(window.location.protocol)) {
+          const absApkUrl = new URL('./PTECH-Room-2-10.apk', window.location.href).href;
+          clone.querySelectorAll('a[href="./PTECH-Room-2-10.apk"]').forEach((a) => {
+            a.setAttribute('href', absApkUrl);
+          });
+        }
         clone.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((el) => {
           el.setAttribute('href', APP_ICON_SVG_URI);
         });
@@ -7268,7 +7311,7 @@ Script.complete();`;
         [
           'classModal', 'authModal', 'installGuideModal',
           'inAppAlertBanner', 'devAnnouncementBanner', 'devAdminPanel',
-          'userSessionChip', 'installReadyBadge', 'standaloneWidgetView'
+          'userSessionChip', 'standaloneWidgetView'
         ].forEach((id) => {
           clone.querySelector(`#${id}`)?.classList.add('hidden');
         });
@@ -8214,6 +8257,16 @@ Script.complete();`;
         document.getElementById('studioDirectDownloadBtn')?.addEventListener('click', downloadOfflineAppHtml);
         document.getElementById('guideDownloadAppBtn')?.addEventListener('click', downloadOfflineAppHtml);
         document.getElementById('guideDownloadIosProfileBtn')?.addEventListener('click', downloadIosWebClipProfile);
+        document.querySelectorAll('a.pill-btn-apk').forEach((link) => {
+          link.addEventListener('click', (e) => {
+            if (window.location.protocol === 'blob:') {
+              e.preventDefault();
+              showToast('กรุณาดาวน์โหลดไฟล์ PTECH-Room-2-10.apk จากหน้าเว็บหลักหรือโฟลเดอร์แอปโดยตรง');
+              return;
+            }
+            showToast('🤖 กำลังดาวน์โหลดแอป Android (PTECH-Room-2-10.apk) — โหลดเสร็จแล้วแตะเปิดไฟล์เพื่อติดตั้งได้เลย!');
+          });
+        });
 
         document.getElementById('bannerInstallBtn')?.addEventListener('click', triggerInstallPrompt);
         document.getElementById('studioInstallPwaBtn')?.addEventListener('click', triggerInstallPrompt);
