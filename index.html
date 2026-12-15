@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-title" content="ชุดห้อง 2/10" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -710,25 +710,3122 @@
   <!-- Toast Feedback -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script defer src="./js/data.js"></script>
-  <script defer src="./js/notifications.js"></script>
-  <script defer src="./js/widget-studio.js"></script>
-  <script defer src="./js/camera-detect.js"></script>
-  <script defer src="./js/app.js"></script>
-</body>
-<div class="modal-actions">
-            <button type="button" id="cancelClassModalBtn" class="ghost-btn" onclick="document.getElementById('classModal').classList.add('hidden')">ยกเลิก</button>
-            <button type="submit" class="pill-btn pill-btn-dark">บันทึกวิชา</button>
+  <script>
+/* ===== data.js ===== */
+(() => {
+  'use strict';
+
+  /**
+   * Room 2/10 College Outfit & Schedule Data Module
+   * ------------------------------------------------
+   * วันจันทร์   -> ชุดนักศึกษา (student)
+   * วันอังคาร  -> ชุดพละ (pe)
+   * วันพุธ     -> ชุดพละ (pe)
+   * วันพฤหัสฯ  -> ชุดนักศึกษา (student)
+   * วันศุกร์    -> ชุดไปรเวท (private)
+   */
+
+  const STORAGE_KEYS = {
+    SCHEDULE: 'room210_schedule_v1',
+    OUTFITS: 'room210_outfits_v1',
+    SETTINGS: 'room210_settings_v1',
+    FIRED_ALERTS: 'room210_fired_alerts_v1',
+    THEME: 'room210_theme_v1',
+    PE_COLORS: 'room210_pe_colors_v1'
+  };
+
+  const THAI_DAYS = {
+    0: { id: 0, name: 'วันอาทิตย์', short: 'อา.', en: 'Sunday', isWeekend: true },
+    1: { id: 1, name: 'วันจันทร์', short: 'จ.', en: 'Monday', isWeekend: false },
+    2: { id: 2, name: 'วันอังคาร', short: 'อ.', en: 'Tuesday', isWeekend: false },
+    3: { id: 3, name: 'วันพุธ', short: 'พ.', en: 'Wednesday', isWeekend: false },
+    4: { id: 4, name: 'วันพฤหัสบดี', short: 'พฤ.', en: 'Thursday', isWeekend: false },
+    5: { id: 5, name: 'วันศุกร์', short: 'ศ.', en: 'Friday', isWeekend: false },
+    6: { id: 6, name: 'วันเสาร์', short: 'ส.', en: 'Saturday', isWeekend: true }
+  };
+
+  const WEEKDAYS_ORDER = [1, 2, 3, 4, 5];
+  const ALL_DAYS_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+  const DEFAULT_DAY_OUTFITS = {
+    1: 'student',
+    2: 'pe',
+    3: 'pe',
+    4: 'student',
+    5: 'private',
+    6: 'holiday',
+    0: 'holiday'
+  };
+
+  const DEFAULT_SETTINGS = {
+    eveningEnabled: true,
+    eveningTime: '18:00',
+    morningEnabled: true,
+    morningTime: '05:00',
+    includeWeekendAlerts: true,
+    soundEnabled: true
+  };
+
+  const OUTFIT_TYPES = {
+    student: {
+      id: 'student',
+      name: 'ชุดนักศึกษา',
+      shortName: 'นักศึกษา',
+      english: 'Student Uniform',
+      emoji: '👔',
+      tagline: 'สุภาพ เรียบร้อย พร้อมเข้าเรียน',
+      accent: '#0284C7',
+      accentSecondary: '#0EA5E9',
+      softBg: 'rgba(2, 132, 199, 0.12)',
+      checklist: [
+        'เสื้อเชิ้ตนักศึกษาสีขาวรีดเรียบร้อย (ปก/ขลิบเทาตามระเบียบ)',
+        'กางเกงสีเทา / กระโปรงสุภาพตามระเบียบ P.TECH',
+        'เนกไทสีฟ้ามีโลโก้วิทยาลัยฯ + เข็มกลัด + เข็มขัด',
+        'รองเท้าสุภาพ + บัตรประจำตัวนักศึกษา P.TECH'
+      ]
+    },
+    pe: {
+      id: 'pe',
+      name: 'ชุดพละ',
+      shortName: 'ชุดพละ',
+      english: 'PE & Sports Uniform',
+      emoji: '👟',
+      tagline: 'คล่องตัว สบาย พร้อมลุยกิจกรรม',
+      accent: '#059669',
+      accentSecondary: '#14B8A6',
+      softBg: 'rgba(16, 185, 129, 0.13)',
+      checklist: [
+        'เสื้อพละประจำวิทยาลัย / ห้อง 2/10',
+        'กางเกงวอร์มขายาวหรือกางเกงกีฬา',
+        'รองเท้าผ้าใบ + ถุงเท้ากีฬา',
+        'ขวดน้ำดื่มและผ้าเช็ดหน้า'
+      ]
+    },
+    private: {
+      id: 'private',
+      name: 'ชุดไปรเวท',
+      shortName: 'ไปรเวท',
+      english: 'Casual Friday',
+      emoji: '👕',
+      tagline: 'วันศุกร์อิสระ แต่งกายสุภาพตามสไตล์',
+      accent: '#E11D48',
+      accentSecondary: '#F59E0B',
+      softBg: 'rgba(244, 63, 94, 0.12)',
+      checklist: [
+        'เสื้อผ้าสุภาพ เหมาะสมกับสถานศึกษา',
+        'งดรองเท้าแตะหรือกางเกงขาสั้นเกินเกณฑ์',
+        'พกบัตรนักศึกษาติดกระเป๋าเสมอ',
+        'เช็กสภาพอากาศก่อนออกจากบ้าน'
+      ]
+    },
+    holiday: {
+      id: 'holiday',
+      name: 'วันหยุดเรียน',
+      shortName: 'วันหยุด',
+      english: 'Weekend Break',
+      emoji: '🛋️',
+      tagline: 'พักผ่อนชาร์จพลัง เตรียมชุดวันจันทร์ไว้ล่วงหน้า',
+      accent: '#7C3AED',
+      accentSecondary: '#64748B',
+      softBg: 'rgba(124, 58, 237, 0.12)',
+      checklist: [
+        'พักผ่อนให้เต็มที่และทบทวนบทเรียน',
+        'ซักรีดชุดนักศึกษาสำหรับวันจันทร์',
+        'เตรียมกระเป๋าและตารางเรียนสัปดาห์หน้า'
+      ]
+    }
+  };
+
+  const SUBJECT_COLORS = [
+    { id: 'indigo', label: 'คราม', hex: '#4F46E5' },
+    { id: 'emerald', label: 'มรกต', hex: '#10B981' },
+    { id: 'rose', label: 'กุหลาบ', hex: '#F43F5E' },
+    { id: 'amber', label: 'อำพัน', hex: '#F59E0B' },
+    { id: 'sky', label: 'ฟ้า', hex: '#0EA5E9' },
+    { id: 'violet', label: 'ม่วง', hex: '#8B5CF6' }
+  ];
+
+  const SAMPLE_SCHEDULE = {
+    1: [
+      {
+        id: 'sample-1-1',
+        subject: 'ภาษาไทยเพื่อการสื่อสาร',
+        code: '20000-1101',
+        startTime: '08:30',
+        endTime: '10:30',
+        room: 'อาคาร 2 ห้อง 204',
+        teacher: 'อ.สุภาวดี',
+        color: 'indigo',
+        note: 'ส่งใบงานบทที่ 3'
+      },
+      {
+        id: 'sample-1-2',
+        subject: 'คณิตศาสตร์คอมพิวเตอร์',
+        code: '20204-2001',
+        startTime: '13:00',
+        endTime: '15:00',
+        room: 'อาคาร 4 ห้อง 412',
+        teacher: 'อ.ธนากร',
+        color: 'sky',
+        note: 'เตรียมเครื่องคิดเลข'
+      }
+    ],
+    2: [
+      {
+        id: 'sample-2-1',
+        subject: 'พลศึกษาและนันทนาการ',
+        code: '20000-1602',
+        startTime: '08:30',
+        endTime: '10:30',
+        room: 'โรงยิมเนเซียม',
+        teacher: 'อ.กิตติศักดิ์',
+        color: 'emerald',
+        note: 'ใส่ชุดพละและรองเท้าผ้าใบ'
+      },
+      {
+        id: 'sample-2-2',
+        subject: 'การออกแบบเว็บไซต์',
+        code: '20204-2104',
+        startTime: '10:30',
+        endTime: '12:30',
+        room: 'Lab คอมพิวเตอร์ 3',
+        teacher: 'อ.ณัฐพล',
+        color: 'violet',
+        note: ''
+      }
+    ],
+    3: [
+      {
+        id: 'sample-3-1',
+        subject: 'กิจกรรมหน้าเสาธง & ชมรม',
+        code: 'ACT-210',
+        startTime: '08:00',
+        endTime: '09:30',
+        room: 'ลานกิจกรรมกลาง',
+        teacher: 'ครูที่ปรึกษา 2/10',
+        color: 'emerald',
+        note: 'เช็กชื่อรวมห้อง 2/10'
+      },
+      {
+        id: 'sample-3-2',
+        subject: 'พื้นฐานการเขียนโปรแกรม',
+        code: '20204-2004',
+        startTime: '13:00',
+        endTime: '16:00',
+        room: 'Lab คอมพิวเตอร์ 1',
+        teacher: 'อ.ปิยะพงษ์',
+        color: 'indigo',
+        note: ''
+      }
+    ],
+    4: [
+      {
+        id: 'sample-4-1',
+        subject: 'ภาษาอังกฤษในชีวิตประจำวัน',
+        code: '20000-1201',
+        startTime: '08:30',
+        endTime: '10:30',
+        room: 'อาคาร 3 ห้อง 305',
+        teacher: 'Teacher Sarah',
+        color: 'amber',
+        note: 'ควิซคำศัพท์ท้ายคาบ'
+      },
+      {
+        id: 'sample-4-2',
+        subject: 'ระบบฐานข้อมูลเบื้องต้น',
+        code: '20204-2103',
+        startTime: '13:00',
+        endTime: '15:30',
+        room: 'Lab คอมพิวเตอร์ 2',
+        teacher: 'อ.นริศรา',
+        color: 'sky',
+        note: ''
+      }
+    ],
+    5: [
+      {
+        id: 'sample-5-1',
+        subject: 'โครงงานพัฒนาซอฟต์แวร์',
+        code: '20204-2901',
+        startTime: '09:30',
+        endTime: '12:00',
+        room: 'ห้องปฏิบัติการ 402',
+        teacher: 'อ.ณัฐพล',
+        color: 'rose',
+        note: 'อัปเดตความคืบหน้ากลุ่ม'
+      }
+    ],
+    6: [],
+    0: []
+  };
+
+  function createEmptySchedule() {
+    return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  }
+
+  function sortClasses(list) {
+    return [...list].sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+  }
+
+  function loadSchedule() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.SCHEDULE);
+      if (!raw) return createEmptySchedule();
+      const parsed = JSON.parse(raw);
+      const result = createEmptySchedule();
+      for (const day of ALL_DAYS_ORDER) {
+        if (Array.isArray(parsed[day])) {
+          result[day] = sortClasses(parsed[day]);
+        }
+      }
+      return result;
+    } catch {
+      return createEmptySchedule();
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage quota or restricted context errors
+    }
+  }
+
+  function saveSchedule(schedule) {
+    safeSetStorage(STORAGE_KEYS.SCHEDULE, JSON.stringify(schedule));
+  }
+
+  function loadOutfitMap() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.OUTFITS);
+      if (!raw) return { ...DEFAULT_DAY_OUTFITS };
+      const parsed = JSON.parse(raw);
+      const merged = { ...DEFAULT_DAY_OUTFITS };
+      for (const day of ALL_DAYS_ORDER) {
+        if (parsed[day] && OUTFIT_TYPES[parsed[day]]) {
+          merged[day] = parsed[day];
+        }
+      }
+      return merged;
+    } catch {
+      return { ...DEFAULT_DAY_OUTFITS };
+    }
+  }
+
+  function saveOutfitMap(map) {
+    safeSetStorage(STORAGE_KEYS.OUTFITS, JSON.stringify(map));
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (!raw) return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  function saveSettings(settings) {
+    safeSetStorage(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+  }
+
+  function getOutfitForDay(dayIndex, outfitMap = DEFAULT_DAY_OUTFITS) {
+    const key = outfitMap[dayIndex] || DEFAULT_DAY_OUTFITS[dayIndex] || 'holiday';
+    return OUTFIT_TYPES[key] || OUTFIT_TYPES.holiday;
+  }
+
+  function getNextDayIndex(dayIndex) {
+    return (dayIndex + 1) % 7;
+  }
+
+  function getNextCollegeDay(fromDayIndex, outfitMap = DEFAULT_DAY_OUTFITS) {
+    for (let offset = 1; offset <= 7; offset++) {
+      const candidate = (fromDayIndex + offset) % 7;
+      const outfitKey = outfitMap[candidate] || DEFAULT_DAY_OUTFITS[candidate];
+      if (outfitKey !== 'holiday') {
+        return {
+          dayIndex: candidate,
+          offset,
+          day: THAI_DAYS[candidate],
+          outfit: OUTFIT_TYPES[outfitKey]
+        };
+      }
+    }
+    return {
+      dayIndex: 1,
+      offset: 1,
+      day: THAI_DAYS[1],
+      outfit: OUTFIT_TYPES.student
+    };
+  }
+
+  function formatThaiDate(date) {
+    try {
+      return new Intl.DateTimeFormat('th-TH', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(date);
+    } catch {
+      const d = THAI_DAYS[date.getDay()];
+      return `${d.name} ${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear() + 543}`;
+    }
+  }
+
+  function formatThaiTime(date) {
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    const ss = String(date.getSeconds()).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  function formatDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getTotalClassCount(schedule) {
+    return ALL_DAYS_ORDER.reduce((sum, day) => sum + (schedule[day]?.length || 0), 0);
+  }
+
+  function getSubjectColorHex(colorId) {
+    return SUBJECT_COLORS.find((c) => c.id === colorId)?.hex || '#4F46E5';
+  }
+
+  function encodeSharePayload(schedule, outfitMap) {
+    const compact = { v: 1, s: schedule, o: outfitMap };
+    const bytes = new TextEncoder().encode(JSON.stringify(compact));
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeSharePayload(token) {
+    try {
+      let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const json = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(json);
+      if (!parsed || typeof parsed !== 'object' || !parsed.s) return null;
+      const cleanSchedule = createEmptySchedule();
+      for (const day of ALL_DAYS_ORDER) {
+        if (Array.isArray(parsed.s[day])) {
+          cleanSchedule[day] = sortClasses(parsed.s[day]);
+        }
+      }
+      return {
+        schedule: cleanSchedule,
+        outfitMap: parsed.o || null
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  let svgUniqueCounter = 0;
+
+  function getOutfitIllustrationSVG(outfitId, sizeClass = '') {
+    svgUniqueCounter += 1;
+    const uid = svgUniqueCounter;
+
+    if (outfitId === 'student') {
+      return `
+        <svg class="outfit-svg ${sizeClass}" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="stuBg-${uid}" x1="20" y1="15" x2="160" y2="165" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#E0F2FE"/>
+              <stop offset="1" stop-color="#BAE6FD"/>
+            </linearGradient>
+            <linearGradient id="tieGrad-${uid}" x1="90" y1="62" x2="90" y2="132" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0EA5E9"/>
+              <stop offset="1" stop-color="#0369A1"/>
+            </linearGradient>
+          </defs>
+          <circle cx="90" cy="90" r="78" fill="url(#stuBg-${uid})"/>
+          <circle cx="136" cy="44" r="10" fill="#0284C7" fill-opacity="0.22"/>
+          <circle cx="42" cy="134" r="14" fill="#38BDF8" fill-opacity="0.24"/>
+          <path d="M62 132 H118 L124 158 C113 163 102 165 90 165 C78 165 67 163 56 158 L62 132 Z" fill="#475569"/>
+          <rect x="61" y="128" width="58" height="8" rx="3" fill="#0F172A"/>
+          <rect x="83" y="127" width="14" height="10" rx="2" fill="#94A3B8"/>
+          <path d="M58 46 L76 38 C84 46 96 46 104 38 L122 46 L146 74 L128 91 L118 80 V130 H62 V80 L52 91 L34 74 L58 46 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M36 73 L53 89" stroke="#94A3B8" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M144 73 L127 89" stroke="#94A3B8" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M74 38 L90 64 L106 38" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M74 38 L85 60 L72 64 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <path d="M106 38 L95 60 L108 64 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <path d="M86 58 H94 L97 112 L90 123 L83 112 L86 58 Z" fill="url(#tieGrad-${uid})"/>
+          <rect x="85" y="54" width="10" height="8" rx="3" fill="#0284C7"/>
+          <circle cx="106" cy="78" r="5" fill="#0284C7"/>
+          <circle cx="106" cy="78" r="2.2" fill="#FFFFFF"/>
+        </svg>
+      `;
+    }
+
+    if (outfitId === 'pe') {
+      return `
+        <svg class="outfit-svg ${sizeClass}" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="peBg-${uid}" x1="20" y1="15" x2="160" y2="165" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#ECFDF5"/>
+              <stop offset="1" stop-color="#CCFBF1"/>
+            </linearGradient>
+            <linearGradient id="jersey-${uid}" x1="90" y1="36" x2="90" y2="130" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#10B981"/>
+              <stop offset="1" stop-color="#047857"/>
+            </linearGradient>
+          </defs>
+          <circle cx="90" cy="90" r="78" fill="url(#peBg-${uid})"/>
+          <circle cx="44" cy="48" r="12" fill="#34D399" fill-opacity="0.28"/>
+          <circle cx="138" cy="130" r="14" fill="#2DD4BF" fill-opacity="0.24"/>
+          <path d="M63 128 H117 L125 158 C116 163 105 165 94 165 L90 144 L86 165 C75 165 64 163 55 158 L63 128 Z" fill="#0F172A"/>
+          <path d="M67 130 L61 159" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+          <path d="M113 130 L119 159" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+          <path d="M58 46 L76 38 C84 46 96 46 104 38 L122 46 L146 74 L128 91 L118 80 V128 H62 V80 L52 91 L34 74 L58 46 Z" fill="url(#jersey-${uid})" stroke="#065F46" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M39 69 L53 84" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round"/>
+          <path d="M141 69 L127 84" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round"/>
+          <path d="M62 94 H118" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="5"/>
+          <path d="M74 38 L90 60 L106 38" fill="#065F46"/>
+          <rect x="88" y="54" width="4" height="14" rx="2" fill="#A7F3D0"/>
+          <circle cx="104" cy="74" r="6" fill="#FFFFFF" fill-opacity="0.9"/>
+          <path d="M101 74 L103.5 76.5 L107.5 71.5" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    if (outfitId === 'private') {
+      return `
+        <svg class="outfit-svg ${sizeClass}" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="prvBg-${uid}" x1="20" y1="15" x2="160" y2="165" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FFF1F2"/>
+              <stop offset="1" stop-color="#FEF3C7"/>
+            </linearGradient>
+            <linearGradient id="hoodie-${uid}" x1="50" y1="40" x2="130" y2="134" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FB7185"/>
+              <stop offset="1" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+          <circle cx="90" cy="90" r="78" fill="url(#prvBg-${uid})"/>
+          <circle cx="136" cy="46" r="11" fill="#FB7185" fill-opacity="0.26"/>
+          <circle cx="42" cy="128" r="13" fill="#FBBF24" fill-opacity="0.25"/>
+          <path d="M64 128 H116 L124 158 C114 163 104 165 94 165 L90 144 L86 165 C76 165 66 163 56 158 L64 128 Z" fill="#3B82F6"/>
+          <path d="M64 128 H116" stroke="#1D4ED8" stroke-width="4"/>
+          <path d="M56 48 L76 38 C84 47 96 47 104 38 L124 48 L148 78 L129 94 L118 82 V128 H62 V82 L51 94 L32 78 L56 48 Z" fill="url(#hoodie-${uid})" stroke="#E11D48" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M74 39 C82 51 98 51 106 39" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <rect x="74" y="72" width="32" height="22" rx="7" fill="#FFFFFF" fill-opacity="0.92"/>
+          <text x="90" y="87" font-family="sans-serif" font-size="11" font-weight="800" fill="#E11D48" text-anchor="middle">2/10</text>
+          <path d="M138 62 L141 68 L147 71 L141 74 L138 80 L135 74 L129 71 L135 68 Z" fill="#F59E0B"/>
+        </svg>
+      `;
+    }
+
+    return `
+      <svg class="outfit-svg ${sizeClass}" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="holBg-${uid}" x1="20" y1="15" x2="160" y2="165" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#F5F3FF"/>
+            <stop offset="1" stop-color="#E2E8F0"/>
+          </linearGradient>
+        </defs>
+        <circle cx="90" cy="90" r="78" fill="url(#holBg-${uid})"/>
+        <circle cx="122" cy="56" r="18" fill="#A78BFA" fill-opacity="0.35"/>
+        <path d="M98 48 C81 52 70 67 70 85 C70 106 87 123 108 123 C117 123 125 120 132 114 C124 127 110 135 94 135 C70 135 51 116 51 92 C51 69 69 50 92 48 Z" fill="#7C3AED"/>
+        <path d="M124 62 L127 69 L134 72 L127 75 L124 82 L121 75 L114 72 L121 69 Z" fill="#F59E0B"/>
+        <circle cx="56" cy="54" r="4" fill="#8B5CF6"/>
+        <circle cx="136" cy="100" r="3" fill="#A78BFA"/>
+        <path d="M58 134 H126 C133 134 138 129 138 122 C138 116 133 111 127 111 C125 103 118 97 109 97 C101 97 94 102 91 109 C89 108 86 107 83 107 C74 107 67 114 67 122 C61 123 58 128 58 134 Z" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="2"/>
+      </svg>
+    `;
+  }
+
+  const SHIRT_COLOR_CATALOG = {
+    white:  { id: 'white',  name: 'สีขาว',          hex: '#F8FAFC' },
+    gray:   { id: 'gray',   name: 'สีเทา',           hex: '#94A3B8' },
+    black:  { id: 'black',  name: 'สีดำ',           hex: '#1E293B' },
+    navy:   { id: 'navy',   name: 'สีน้ำเงิน/กรมท่า', hex: '#1E3A8A' },
+    blue:   { id: 'blue',   name: 'สีฟ้า/น้ำเงิน',   hex: '#2563EB' },
+    cyan:   { id: 'cyan',   name: 'สีฟ้าอ่อน/เขียวอมฟ้า', hex: '#06B6D4' },
+    green:  { id: 'green',  name: 'สีเขียว',         hex: '#10B981' },
+    yellow: { id: 'yellow', name: 'สีเหลือง',        hex: '#FACC15' },
+    orange: { id: 'orange', name: 'สีส้ม',           hex: '#F97316' },
+    red:    { id: 'red',    name: 'สีแดง/เลือดหมู',   hex: '#EF4444' },
+    pink:   { id: 'pink',   name: 'สีชมพู',          hex: '#EC4899' },
+    purple: { id: 'purple', name: 'สีม่วง',          hex: '#8B5CF6' },
+    brown:  { id: 'brown',  name: 'สีน้ำตาล/ครีม',    hex: '#B45309' }
+  };
+
+  const DEFAULT_PE_COLORS = ['green', 'cyan'];
+
+  const PE_COLOR_OPTIONS = [
+    'green', 'cyan', 'blue', 'navy', 'red', 'yellow', 'orange', 'purple', 'pink', 'white', 'black', 'gray'
+  ];
+
+  function loadPeColors() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.PE_COLORS);
+      if (!raw) return [...DEFAULT_PE_COLORS];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_PE_COLORS];
+      const valid = parsed.filter((id) => Boolean(SHIRT_COLOR_CATALOG[id]));
+      return valid.length > 0 ? valid : [...DEFAULT_PE_COLORS];
+    } catch {
+      return [...DEFAULT_PE_COLORS];
+    }
+  }
+
+  function savePeColors(colorIds) {
+    safeSetStorage(STORAGE_KEYS.PE_COLORS, JSON.stringify(colorIds));
+  }
+
+  window.Room210 = window.Room210 || {};
+  window.Room210.data = {
+    STORAGE_KEYS,
+    THAI_DAYS,
+    WEEKDAYS_ORDER,
+    ALL_DAYS_ORDER,
+    DEFAULT_DAY_OUTFITS,
+    DEFAULT_SETTINGS,
+    OUTFIT_TYPES,
+    SUBJECT_COLORS,
+    SAMPLE_SCHEDULE,
+    SHIRT_COLOR_CATALOG,
+    DEFAULT_PE_COLORS,
+    PE_COLOR_OPTIONS,
+    loadPeColors,
+    savePeColors,
+    createEmptySchedule,
+    sortClasses,
+    loadSchedule,
+    saveSchedule,
+    loadOutfitMap,
+    saveOutfitMap,
+    loadSettings,
+    saveSettings,
+    getOutfitForDay,
+    getNextDayIndex,
+    getNextCollegeDay,
+    formatThaiDate,
+    formatThaiTime,
+    formatDateKey,
+    getTotalClassCount,
+    getSubjectColorHex,
+    encodeSharePayload,
+    decodeSharePayload,
+    getOutfitIllustrationSVG
+  };
+})();
+
+/* ===== notifications.js ===== */
+(() => {
+  'use strict';
+
+  const {
+    STORAGE_KEYS,
+    THAI_DAYS,
+    getOutfitForDay,
+    getNextDayIndex,
+    formatDateKey,
+    sortClasses
+  } = window.Room210.data;
+
+  function parseTimeStr(timeStr, fallbackHour, fallbackMinute) {
+    const [hStr, mStr] = (timeStr || '').split(':');
+    const h = Number.parseInt(hStr, 10);
+    const m = Number.parseInt(mStr, 10);
+    return {
+      hour: Number.isFinite(h) && h >= 0 && h <= 23 ? h : fallbackHour,
+      minute: Number.isFinite(m) && m >= 0 && m <= 59 ? m : fallbackMinute
+    };
+  }
+
+  function getNotificationPermissionState() {
+    if (typeof Notification === 'undefined') return 'unsupported';
+    return Notification.permission;
+  }
+
+  async function requestNotificationPermission() {
+    if (typeof Notification === 'undefined') return 'unsupported';
+    if (Notification.permission === 'granted') return 'granted';
+    try {
+      return await Notification.requestPermission();
+    } catch {
+      return 'denied';
+    }
+  }
+
+  function playAlertChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const now = ctx.currentTime;
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.38);
+      });
+    } catch {
+      // Audio playback may be blocked prior to user gesture.
+    }
+  }
+
+  function buildNotificationPayload(slot, date, schedule, outfitMap) {
+    const todayIdx = date.getDay();
+    const tomorrowIdx = getNextDayIndex(todayIdx);
+
+    if (slot === 'evening') {
+      const targetDay = THAI_DAYS[tomorrowIdx];
+      const targetOutfit = getOutfitForDay(tomorrowIdx, outfitMap);
+      const tomorrowClasses = sortClasses(schedule[tomorrowIdx] || []);
+      const firstClass = tomorrowClasses[0];
+
+      let classSummary = 'ยังไม่มีตารางเรียนที่บันทึกไว้';
+      if (targetOutfit.id === 'holiday') {
+        classSummary = 'วันหยุดสุดสัปดาห์ พักผ่อนให้เต็มที่';
+      } else if (firstClass) {
+        classSummary = `มีเรียน ${tomorrowClasses.length} วิชา • คาบแรก ${firstClass.startTime} น. (${firstClass.subject})`;
+      }
+
+      return {
+        title: `🔔 ห้อง 2/10 • เตรียมชุด${targetDay.name}`,
+        body: `พรุ่งนี้ใส่ "${targetOutfit.name}" ${targetOutfit.emoji} — ${classSummary}`,
+        tag: `room210-evening-${formatDateKey(date)}`,
+        slot: 'evening',
+        targetDay,
+        targetOutfit
+      };
+    }
+
+    const todayDay = THAI_DAYS[todayIdx];
+    const todayOutfit = getOutfitForDay(todayIdx, outfitMap);
+    const tomorrowOutfit = getOutfitForDay(tomorrowIdx, outfitMap);
+    const todayClasses = sortClasses(schedule[todayIdx] || []);
+    const firstClass = todayClasses[0];
+
+    let classSummary = 'ยังไม่มีวิชาในตารางเรียนวันนี้';
+    if (todayOutfit.id === 'holiday') {
+      classSummary = `วันนี้วันหยุด • พรุ่งนี้เตรียม ${tomorrowOutfit.name}`;
+    } else if (firstClass) {
+      const roomPart = firstClass.room ? ` (${firstClass.room})` : '';
+      classSummary = `คาบแรก ${firstClass.startTime} น. ${firstClass.subject}${roomPart} • พรุ่งนี้ (${THAI_DAYS[tomorrowIdx].short}): ${tomorrowOutfit.name}`;
+    } else {
+      classSummary = `พรุ่งนี้ (${THAI_DAYS[tomorrowIdx].short}) เตรียม ${tomorrowOutfit.name}`;
+    }
+
+    return {
+      title: `☀️ ห้อง 2/10 • เช้า${todayDay.name} ใส่${todayOutfit.name}`,
+      body: `${todayOutfit.emoji} ${todayOutfit.tagline} • ${classSummary}`,
+      tag: `room210-morning-${formatDateKey(date)}`,
+      slot: 'morning',
+      targetDay: todayDay,
+      targetOutfit: todayOutfit
+    };
+  }
+
+  async function dispatchNotification(payload, settings, onInAppBanner) {
+    if (settings?.soundEnabled) {
+      playAlertChime();
+    }
+
+    if (typeof onInAppBanner === 'function') {
+      onInAppBanner(payload);
+    }
+
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+      return { delivered: false, reason: 'permission-not-granted' };
+    }
+
+    const options = {
+      body: payload.body,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      vibrate: [180, 80, 180],
+      data: { url: './index.html' }
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(payload.title, options);
+          return { delivered: true, via: 'service-worker' };
+        }
+      }
+      new Notification(payload.title, options);
+      return { delivered: true, via: 'window' };
+    } catch (err) {
+      return { delivered: false, reason: err?.message || 'notification-error' };
+    }
+  }
+
+  function getFiredLog() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.FIRED_ALERTS) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function markAlertFired(key) {
+    const log = getFiredLog();
+    log[key] = Date.now();
+    const cutoff = Date.now() - 14 * 86400000;
+    for (const k of Object.keys(log)) {
+      if (log[k] < cutoff) delete log[k];
+    }
+    try {
+      localStorage.setItem(STORAGE_KEYS.FIRED_ALERTS, JSON.stringify(log));
+    } catch {
+      // Ignore storage write failure in restricted contexts
+    }
+  }
+
+  function checkScheduledAlerts(now, getState, onInAppBanner) {
+    const { settings, schedule, outfitMap } = getState();
+    const dateKey = formatDateKey(now);
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const dayIdx = now.getDay();
+    const isWeekend = dayIdx === 0 || dayIdx === 6;
+    const fired = getFiredLog();
+
+    if (settings.morningEnabled) {
+      const { hour, minute } = parseTimeStr(settings.morningTime, 5, 0);
+      const key = `${dateKey}_morning`;
+      const skipForWeekend = !settings.includeWeekendAlerts && isWeekend;
+      if (!skipForWeekend && currentHour === hour && currentMinute === minute && !fired[key]) {
+        markAlertFired(key);
+        const payload = buildNotificationPayload('morning', now, schedule, outfitMap);
+        dispatchNotification(payload, settings, onInAppBanner);
+      }
+    }
+
+    if (settings.eveningEnabled) {
+      const { hour, minute } = parseTimeStr(settings.eveningTime, 18, 0);
+      const key = `${dateKey}_evening`;
+      const tomorrowIdx = getNextDayIndex(dayIdx);
+      const tomorrowIsHoliday = getOutfitForDay(tomorrowIdx, outfitMap).id === 'holiday';
+      const skipForWeekend = !settings.includeWeekendAlerts && tomorrowIsHoliday;
+      if (!skipForWeekend && currentHour === hour && currentMinute === minute && !fired[key]) {
+        markAlertFired(key);
+        const payload = buildNotificationPayload('evening', now, schedule, outfitMap);
+        dispatchNotification(payload, settings, onInAppBanner);
+      }
+    }
+  }
+
+  function getNextAlertInfo(now, settings, outfitMap) {
+    const candidates = [];
+    const morning = parseTimeStr(settings.morningTime, 5, 0);
+    const evening = parseTimeStr(settings.eveningTime, 18, 0);
+
+    for (let offset = 0; offset <= 7; offset++) {
+      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const dayIdx = base.getDay();
+      const isWeekend = dayIdx === 0 || dayIdx === 6;
+
+      if (settings.morningEnabled) {
+        const skip = !settings.includeWeekendAlerts && isWeekend;
+        if (!skip) {
+          const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate(), morning.hour, morning.minute, 0);
+          if (dt.getTime() > now.getTime()) {
+            const outfit = getOutfitForDay(dayIdx, outfitMap);
+            candidates.push({
+              slot: 'morning',
+              timeLabel: settings.morningTime || '05:00',
+              targetDate: dt,
+              targetDay: THAI_DAYS[dayIdx],
+              outfit
+            });
+          }
+        }
+      }
+
+      if (settings.eveningEnabled) {
+        const tomorrowIdx = getNextDayIndex(dayIdx);
+        const tomorrowOutfit = getOutfitForDay(tomorrowIdx, outfitMap);
+        const skip = !settings.includeWeekendAlerts && tomorrowOutfit.id === 'holiday';
+        if (!skip) {
+          const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate(), evening.hour, evening.minute, 0);
+          if (dt.getTime() > now.getTime()) {
+            candidates.push({
+              slot: 'evening',
+              timeLabel: settings.eveningTime || '18:00',
+              targetDate: dt,
+              targetDay: THAI_DAYS[tomorrowIdx],
+              outfit: tomorrowOutfit
+            });
+          }
+        }
+      }
+    }
+
+    candidates.sort((a, b) => a.targetDate.getTime() - b.targetDate.getTime());
+    const next = candidates[0];
+    if (!next) return null;
+
+    const diffSec = Math.max(0, Math.floor((next.targetDate.getTime() - now.getTime()) / 1000));
+    return {
+      ...next,
+      hours: Math.floor(diffSec / 3600),
+      minutes: Math.floor((diffSec % 3600) / 60),
+      seconds: diffSec % 60
+    };
+  }
+
+  function generateCalendarICS(schedule, outfitMap, settings) {
+    const icsDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const morning = parseTimeStr(settings.morningTime, 5, 0);
+    const evening = parseTimeStr(settings.eveningTime, 18, 0);
+    const now = new Date();
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const formatICSDate = (dt, h, m) =>
+      `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(h)}${pad2(m)}00`;
+
+    const escapeICS = (text) =>
+      String(text || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\n/g, '\\n');
+
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Room 2-10 Outfit Reminder//TH',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:แจ้งเตือนชุดวิทยาลัย ห้อง 2/10',
+      'X-WR-TIMEZONE:Asia/Bangkok',
+      'BEGIN:VTIMEZONE',
+      'TZID:Asia/Bangkok',
+      'BEGIN:STANDARD',
+      'TZOFFSETFROM:+0700',
+      'TZOFFSETTO:+0700',
+      'TZNAME:+07',
+      'DTSTART:19700101T000000',
+      'END:STANDARD',
+      'END:VTIMEZONE'
+    ];
+
+    const getNextOccurrenceOfWeekday = (targetDayIdx) => {
+      const diff = (targetDayIdx - now.getDay() + 7) % 7;
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+    };
+
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+      const tomorrowIdx = getNextDayIndex(dayIdx);
+      const tomorrowOutfit = getOutfitForDay(tomorrowIdx, outfitMap);
+      const tomorrowDay = THAI_DAYS[tomorrowIdx];
+      const shouldAddEvening =
+        settings.eveningEnabled && (settings.includeWeekendAlerts || tomorrowOutfit.id !== 'holiday');
+
+      if (shouldAddEvening) {
+        const startDt = getNextOccurrenceOfWeekday(dayIdx);
+        const classes = sortClasses(schedule[tomorrowIdx] || []);
+        const classLines =
+          classes.length > 0
+            ? classes.map((c) => `• ${c.startTime}-${c.endTime} ${c.subject}${c.room ? ` (${c.room})` : ''}`).join('\\n')
+            : 'ยังไม่ได้เพิ่มวิชาเรียน';
+
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:room210-eve-${dayIdx}@room210.local`,
+          `DTSTAMP:${formatICSDate(now, now.getHours(), now.getMinutes())}`,
+          `DTSTART;TZID=Asia/Bangkok:${formatICSDate(startDt, evening.hour, evening.minute)}`,
+          'DURATION:PT10M',
+          `RRULE:FREQ=WEEKLY;BYDAY=${icsDays[dayIdx]}`,
+          `SUMMARY:${escapeICS(`🔔 เตรียมชุด${tomorrowDay.name}: ${tomorrowOutfit.name} (ห้อง 2/10)`)}`,
+          `DESCRIPTION:${escapeICS(`พรุ่งนี้ใส่ ${tomorrowOutfit.name}\nตารางเรียน${tomorrowDay.name}:\n`)}${classLines}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escapeICS(`เตรียมชุด${tomorrowDay.name}: ${tomorrowOutfit.name}`)}`,
+          'TRIGGER:PT0S',
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      }
+
+      const todayOutfit = getOutfitForDay(dayIdx, outfitMap);
+      const todayDay = THAI_DAYS[dayIdx];
+      const shouldAddMorning =
+        settings.morningEnabled && (settings.includeWeekendAlerts || todayOutfit.id !== 'holiday');
+
+      if (shouldAddMorning) {
+        const startDt = getNextOccurrenceOfWeekday(dayIdx);
+        const classes = sortClasses(schedule[dayIdx] || []);
+        const classLines =
+          classes.length > 0
+            ? classes.map((c) => `• ${c.startTime}-${c.endTime} ${c.subject}${c.room ? ` (${c.room})` : ''}`).join('\\n')
+            : 'ยังไม่ได้เพิ่มวิชาเรียน';
+
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:room210-morn-${dayIdx}@room210.local`,
+          `DTSTAMP:${formatICSDate(now, now.getHours(), now.getMinutes())}`,
+          `DTSTART;TZID=Asia/Bangkok:${formatICSDate(startDt, morning.hour, morning.minute)}`,
+          'DURATION:PT10M',
+          `RRULE:FREQ=WEEKLY;BYDAY=${icsDays[dayIdx]}`,
+          `SUMMARY:${escapeICS(`☀️ เช้า${todayDay.name} ใส่${todayOutfit.name} (ห้อง 2/10)`)}`,
+          `DESCRIPTION:${escapeICS(`วันนี้ใส่ ${todayOutfit.name}\nตารางเรียน${todayDay.name}:\n`)}${classLines}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escapeICS(`เช้านี้ใส่ ${todayOutfit.name} ไปวิทยาลัย`)}`,
+          'TRIGGER:PT0S',
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      }
+    }
+
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+
+  function downloadCalendarICS(schedule, outfitMap, settings) {
+    const content = generateCalendarICS(schedule, outfitMap, settings);
+    const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'room-2-10-outfit-alerts.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  window.Room210 = window.Room210 || {};
+  window.Room210.notifications = {
+    getNotificationPermissionState,
+    requestNotificationPermission,
+    playAlertChime,
+    buildNotificationPayload,
+    dispatchNotification,
+    checkScheduledAlerts,
+    getNextAlertInfo,
+    generateCalendarICS,
+    downloadCalendarICS
+  };
+})();
+
+/* ===== widget-studio.js ===== */
+(() => {
+  'use strict';
+
+  const {
+    THAI_DAYS,
+    WEEKDAYS_ORDER,
+    getOutfitForDay,
+    getNextDayIndex,
+    sortClasses,
+    getOutfitIllustrationSVG
+  } = window.Room210.data;
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderWidgetCardHTML({ schedule, outfitMap, settings, size = 'medium', widgetTheme = 'outfit', now = new Date() }) {
+    const todayIdx = now.getDay();
+    const tomorrowIdx = getNextDayIndex(todayIdx);
+    const todayDay = THAI_DAYS[todayIdx];
+    const tomorrowDay = THAI_DAYS[tomorrowIdx];
+    const todayOutfit = getOutfitForDay(todayIdx, outfitMap);
+    const tomorrowOutfit = getOutfitForDay(tomorrowIdx, outfitMap);
+
+    const todayClasses = sortClasses(schedule[todayIdx] || []);
+    const tomorrowClasses = sortClasses(schedule[tomorrowIdx] || []);
+    const showEveningFocus = now.getHours() >= 17;
+
+    const primaryDay = showEveningFocus ? tomorrowDay : todayDay;
+    const primaryOutfit = showEveningFocus ? tomorrowOutfit : todayOutfit;
+    const primaryLabel = showEveningFocus ? 'เตรียมชุดพรุ่งนี้' : 'ชุดที่ต้องใส่วันนี้';
+    const primaryClasses = showEveningFocus ? tomorrowClasses : todayClasses;
+
+    const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    if (size === 'compact') {
+      return `
+        <div class="hw-card hw-compact hw-theme-${widgetTheme}" style="--w-accent:${primaryOutfit.accent}; --w-accent2:${primaryOutfit.accentSecondary}">
+          <div class="hw-top-row">
+            <span class="hw-pill">ห้อง 2/10</span>
+            <span class="hw-time">${timeFormatted} น.</span>
           </div>
-        </form>
+          <div class="hw-compact-main">
+            <div class="hw-emoji-badge">${primaryOutfit.emoji}</div>
+            <div class="hw-micro-label">${primaryLabel} • ${primaryDay.name}</div>
+            <div class="hw-title">${escapeHtml(primaryOutfit.name)}</div>
+          </div>
+          <div class="hw-footer-mini">
+            <span>${showEveningFocus ? `วันนี้: ${todayOutfit.shortName}` : `พรุ่งนี้: ${tomorrowOutfit.shortName}`}</span>
+            <span>🔔 ${settings.eveningTime || '18:00'} / ${settings.morningTime || '05:00'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (size === 'full') {
+      const weekRows = WEEKDAYS_ORDER.map((dIdx) => {
+        const d = THAI_DAYS[dIdx];
+        const o = getOutfitForDay(dIdx, outfitMap);
+        const count = (schedule[dIdx] || []).length;
+        const isToday = dIdx === todayIdx;
+        return `
+          <div class="hw-week-row ${isToday ? 'is-today' : ''}">
+            <span class="hw-week-day">${d.short}${isToday ? ' • วันนี้' : ''}</span>
+            <span class="hw-week-outfit" style="color:${o.accent}">${o.emoji} ${escapeHtml(o.name)}</span>
+            <span class="hw-week-count">${count > 0 ? `${count} วิชา` : '—'}</span>
+          </div>
+        `;
+      }).join('');
+
+      const classItems = primaryClasses.slice(0, 3).map((c) => `
+        <div class="hw-class-line">
+          <span class="hw-class-time">${escapeHtml(c.startTime)}</span>
+          <span class="hw-class-name">${escapeHtml(c.subject)}</span>
+          ${c.room ? `<span class="hw-class-room">${escapeHtml(c.room)}</span>` : ''}
+        </div>
+      `).join('');
+
+      return `
+        <div class="hw-card hw-full hw-theme-${widgetTheme}" style="--w-accent:${primaryOutfit.accent}; --w-accent2:${primaryOutfit.accentSecondary}">
+          <div class="hw-top-row">
+            <span class="hw-pill">วิทยาลัย • ห้อง 2/10</span>
+            <span class="hw-time">${timeFormatted} น.</span>
+          </div>
+          <div class="hw-hero-split">
+            <div>
+              <div class="hw-micro-label">${primaryLabel} (${primaryDay.name})</div>
+              <div class="hw-title-lg">${escapeHtml(primaryOutfit.name)}</div>
+              <div class="hw-sub">${showEveningFocus ? `วันนี้ (${todayDay.short}): ${todayOutfit.name}` : `พรุ่งนี้ (${tomorrowDay.short}): ${tomorrowOutfit.name}`}</div>
+            </div>
+            <div class="hw-svg-mini">${getOutfitIllustrationSVG(primaryOutfit.id, 'svg-widget')}</div>
+          </div>
+          <div class="hw-section-cap">ตารางชุดประจำสัปดาห์</div>
+          <div class="hw-week-list">${weekRows}</div>
+          <div class="hw-section-cap">ตารางเรียน (${primaryDay.name})</div>
+          <div class="hw-class-box">
+            ${classItems || '<div class="hw-empty">ยังไม่มีวิชาเรียนในวันนี้</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    const firstClass = primaryClasses[0];
+    return `
+      <div class="hw-card hw-medium hw-theme-${widgetTheme}" style="--w-accent:${primaryOutfit.accent}; --w-accent2:${primaryOutfit.accentSecondary}">
+        <div class="hw-top-row">
+          <span class="hw-pill">ห้อง 2/10 • ${primaryDay.name}</span>
+          <span class="hw-time">🔔 ${settings.eveningTime || '18:00'} • ${settings.morningTime || '05:00'}</span>
+        </div>
+        <div class="hw-medium-body">
+          <div class="hw-medium-left">
+            <div class="hw-micro-label">${primaryLabel}</div>
+            <div class="hw-title-lg">${primaryOutfit.emoji} ${escapeHtml(primaryOutfit.name)}</div>
+            <div class="hw-sub">
+              ${firstClass
+                ? `คาบแรก ${escapeHtml(firstClass.startTime)} น. ${escapeHtml(firstClass.subject)}`
+                : escapeHtml(primaryOutfit.tagline)}
+            </div>
+            <div class="hw-next-chip">
+              ${showEveningFocus
+                ? `วันนี้ (${todayDay.short}): ${todayOutfit.emoji} ${todayOutfit.name}`
+                : `พรุ่งนี้ (${tomorrowDay.short}): ${tomorrowOutfit.emoji} ${tomorrowOutfit.name}`}
+            </div>
+          </div>
+          <div class="hw-svg-mini">${getOutfitIllustrationSVG(primaryOutfit.id, 'svg-widget')}</div>
+        </div>
       </div>
-    </div>
+    `;
+  }
 
-    <script defer src="./js/data.js"></script>
-    <script defer src="./js/notifications.js"></script>
-    <script defer src="./js/widget-studio.js"></script>
-    <script defer src="./js/camera-detector.js"></script>
-    <script defer src="./js/app.js"></script>
-  </body>
+  function generateScriptableCode(schedule, outfitMap, settings) {
+    const embeddedOutfits = {};
+    for (let i = 0; i < 7; i++) {
+      const o = getOutfitForDay(i, outfitMap);
+      embeddedOutfits[i] = { name: o.name, emoji: o.emoji, accent: o.accent };
+    }
+    const embeddedClasses = {};
+    for (let i = 0; i < 7; i++) {
+      embeddedClasses[i] = sortClasses(schedule[i] || []).slice(0, 4).map((c) => ({
+        time: c.startTime,
+        subject: c.subject,
+        room: c.room || ''
+      }));
+    }
+
+    return `// วิดเจ็ตหน้าจอโฮม iPhone (แอป Scriptable) — ห้อง 2/10
+// วิธีใช้: โหลดแอป Scriptable (ฟรีบน App Store) -> กด + -> วางโค้ดนี้ -> เพิ่ม Widget หน้าจอโฮม
+
+const OUTFITS = ${JSON.stringify(embeddedOutfits, null, 2)};
+const SCHEDULE = ${JSON.stringify(embeddedClasses, null, 2)};
+const DAYS = ["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"];
+
+const now = new Date();
+const isEvening = now.getHours() >= 17;
+const targetIdx = isEvening ? (now.getDay() + 1) % 7 : now.getDay();
+const outfit = OUTFITS[targetIdx];
+const classes = SCHEDULE[targetIdx] || [];
+
+const w = new ListWidget();
+const grad = new LinearGradient();
+grad.locations = [0, 1];
+grad.colors = [new Color(outfit.accent), new Color("#0F172A")];
+w.backgroundGradient = grad;
+w.setPadding(14, 16, 14, 16);
+
+const top = w.addStack();
+const badge = top.addText("ห้อง 2/10 • " + (isEvening ? "พรุ่งนี้วัน" : "วันนี้วัน") + DAYS[targetIdx]);
+badge.font = Font.boldSystemFont(11);
+badge.textColor = new Color("#E2E8F0");
+top.addSpacer();
+const alertTag = top.addText("⏰ ${settings.eveningTime || '18:00'} / ${settings.morningTime || '05:00'}");
+alertTag.font = Font.mediumSystemFont(10);
+alertTag.textColor = new Color("#CBD5E1");
+
+w.addSpacer(6);
+const title = w.addText(outfit.emoji + " " + outfit.name);
+title.font = Font.heavySystemFont(22);
+title.textColor = Color.white();
+
+w.addSpacer(6);
+if (classes.length > 0) {
+  for (const c of classes.slice(0, 2)) {
+    const line = w.addText("• " + c.time + " " + c.subject + (c.room ? " (" + c.room + ")" : ""));
+    line.font = Font.mediumSystemFont(11);
+    line.textColor = new Color("#F1F5F9");
+    line.lineLimit = 1;
+  }
+} else {
+  const empty = w.addText("ไม่มีตารางเรียนที่บันทึกไว้");
+  empty.font = Font.regularSystemFont(11);
+  empty.textColor = new Color("#CBD5E1");
+}
+
+w.addSpacer();
+const nextIdx = (now.getDay() + 1) % 7;
+const foot = w.addText("วันถัดไป (" + DAYS[nextIdx] + "): " + OUTFITS[nextIdx].emoji + " " + OUTFITS[nextIdx].name);
+foot.font = Font.semiboldSystemFont(10);
+foot.textColor = new Color("#BAE6FD");
+
+if (config.runsInWidget) {
+  Script.setWidget(w);
+} else {
+  await w.presentMedium();
+}
+Script.complete();`;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function exportWidgetCardPNG(schedule, outfitMap, settings, format = 'square') {
+    const width = 1080;
+    const height = format === 'wallpaper' ? 1920 : 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#071933');
+    bg.addColorStop(0.55, '#0B2447');
+    bg.addColorStop(1, '#0369A1');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const orb1 = ctx.createRadialGradient(180, 180, 10, 180, 180, 420);
+    orb1.addColorStop(0, 'rgba(14, 165, 233, 0.36)');
+    orb1.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    ctx.fillStyle = orb1;
+    ctx.fillRect(0, 0, width, height);
+
+    const orb2 = ctx.createRadialGradient(width - 140, height - 220, 10, width - 140, height - 220, 460);
+    orb2.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+    orb2.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = orb2;
+    ctx.fillRect(0, 0, width, height);
+
+    const pad = 76;
+    const topOffset = format === 'wallpaper' ? 240 : 72;
+
+    drawRoundedRect(ctx, pad, topOffset, 390, 58, 29);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    ctx.font = 'bold 28px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillText('🎓 P.TECH ขอนแก่น • ห้อง 2/10', pad + 26, topOffset + 39);
+
+    ctx.font = 'bold 54px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('ตารางชุดไปวิทยาลัย', pad, topOffset + 132);
+
+    ctx.font = '26px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillText(
+      `🔔 แจ้งเตือนเตรียมชุดล่วงหน้า ${settings.eveningTime || '18:00'} น. และ ${settings.morningTime || '05:00'} น.`,
+      pad,
+      topOffset + 178
+    );
+
+    let y = topOffset + 224;
+    const cardGap = format === 'wallpaper' ? 32 : 20;
+    const cardH = format === 'wallpaper' ? 225 : 132;
+    const cardW = width - pad * 2;
+
+    for (const dIdx of WEEKDAYS_ORDER) {
+      const day = THAI_DAYS[dIdx];
+      const outfit = getOutfitForDay(dIdx, outfitMap);
+      const classes = sortClasses(schedule[dIdx] || []);
+
+      drawRoundedRect(ctx, pad, y, cardW, cardH, 28);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.stroke();
+
+      drawRoundedRect(ctx, pad + 18, y + 18, 12, cardH - 36, 6);
+      ctx.fillStyle = outfit.accent;
+      ctx.fill();
+
+      ctx.font = 'bold 34px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(`${day.name}`, pad + 52, y + 54);
+
+      const pillW = 280;
+      const pillH = 54;
+      drawRoundedRect(ctx, pad + cardW - pillW - 24, y + 20, pillW, pillH, 27);
+      ctx.fillStyle = outfit.accent;
+      ctx.fill();
+      ctx.font = 'bold 27px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${outfit.emoji} ${outfit.name}`, pad + cardW - pillW / 2 - 24, y + 56);
+      ctx.textAlign = 'left';
+
+      ctx.font = '24px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+      ctx.fillStyle = '#CBD5E1';
+      if (classes.length === 0) {
+        ctx.fillText(outfit.tagline, pad + 52, y + 98);
+      } else if (format === 'wallpaper') {
+        const preview = classes.slice(0, 3);
+        preview.forEach((c, idx) => {
+          const line = `• ${c.startTime}-${c.endTime} ${c.subject}${c.room ? ` (${c.room})` : ''}`;
+          ctx.fillText(line.slice(0, 52), pad + 52, y + 102 + idx * 36);
+        });
+      } else {
+        const first = classes[0];
+        const more = classes.length > 1 ? ` (+อีก ${classes.length - 1} วิชา)` : '';
+        const line = `📚 ${first.startTime} ${first.subject}${first.room ? ` • ${first.room}` : ''}${more}`;
+        ctx.fillText(line.slice(0, 54), pad + 52, y + 98);
+      }
+
+      y += cardH + cardGap;
+    }
+
+    ctx.font = '24px "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#BAE6FD';
+    ctx.textAlign = 'center';
+    ctx.fillText('วิทยาลัยเทคโนโลยีขอนแก่น (P.TECH) • ห้อง 2/10 • ใช้ตั้งเป็น Photo Widget / หน้าจอล็อก', width / 2, height - 48);
+    ctx.textAlign = 'left';
+
+    const link = document.createElement('a');
+    link.download = format === 'wallpaper' ? 'room-2-10-lockscreen.png' : 'room-2-10-widget-card.png';
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  window.Room210 = window.Room210 || {};
+  window.Room210.widget = {
+    renderWidgetCardHTML,
+    generateScriptableCode,
+    exportWidgetCardPNG
+  };
+})();
+
+/* ===== camera-detect.js ===== */
+(() => {
+  'use strict';
+
+  const { SHIRT_COLOR_CATALOG } = window.Room210.data;
+
+  function rgbToHsv(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const d = max - min;
+
+    let h = 0;
+    if (d !== 0) {
+      if (max === rn) h = ((gn - bn) / d) % 6;
+      else if (max === gn) h = (bn - rn) / d + 2;
+      else h = (rn - gn) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+
+    const s = max === 0 ? 0 : d / max;
+    const v = max;
+    return { h, s, v };
+  }
+
+  function classifyPixelColor(r, g, b) {
+    const { h, s, v } = rgbToHsv(r, g, b);
+
+    if (v < 0.21 || (v < 0.28 && s < 0.32)) return 'black';
+    if (s <= 0.22 && v >= 0.58) return 'white';
+    if (s <= 0.20) return 'gray';
+
+    if ((h >= 340 || h < 14)) {
+      if (v > 0.72 && s < 0.58) return 'pink';
+      return 'red';
+    }
+    if (h >= 14 && h < 44) {
+      if (v < 0.52 || (s < 0.45 && v < 0.75)) return 'brown';
+      return 'orange';
+    }
+    if (h >= 44 && h < 76) {
+      if (v < 0.45) return 'brown';
+      return 'yellow';
+    }
+    if (h >= 76 && h < 165) return 'green';
+    if (h >= 165 && h < 198) return 'cyan';
+    if (h >= 198 && h < 254) {
+      if (v < 0.46) return 'navy';
+      return 'blue';
+    }
+    if (h >= 254 && h < 296) return 'purple';
+    if (h >= 296 && h < 340) {
+      return v > 0.65 && s < 0.7 ? 'pink' : 'purple';
+    }
+    return 'gray';
+  }
+
+  function rgbToHex(r, g, b) {
+    const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  /**
+   * Computes normalized box coordinates inside a container of size (w, h)
+   */
+  function getDetectionBoxRect(width, height, sizePreset = 'medium', boxCenter = { x: 0.5, y: 0.52 }) {
+    const ratioMap = {
+      small: 0.28,
+      medium: 0.42,
+      large: 0.58
+    };
+    const ratio = ratioMap[sizePreset] || 0.42;
+    const side = Math.round(Math.min(width, height) * ratio);
+    const boxW = Math.max(48, side);
+    const boxH = Math.max(48, Math.round(side * 1.1));
+    const cx = Math.max(0.15, Math.min(0.85, boxCenter.x)) * width;
+    const cy = Math.max(0.15, Math.min(0.85, boxCenter.y)) * height;
+
+    const x = Math.max(0, Math.min(width - boxW, Math.round(cx - boxW / 2)));
+    const y = Math.max(0, Math.min(height - boxH, Math.round(cy - boxH / 2)));
+    return { x, y, w: boxW, h: boxH };
+  }
+
+  /**
+   * Analyzes pixels strictly inside the visual detection box from a video or image element
+   * rendered with object-fit: contain inside viewportEl.
+   */
+  function analyzeSourceRegion(sourceEl, workCanvas, options = {}) {
+    const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width;
+    const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height;
+    if (!srcW || !srcH) return null;
+
+    const vpW = options.viewportWidth || srcW;
+    const vpH = options.viewportHeight || srcH;
+    const vpBox = getDetectionBoxRect(vpW, vpH, options.sizePreset || 'medium', options.boxCenter);
+
+    // Map viewport detection box onto source media using object-fit: contain geometry
+    const containScale = Math.min(vpW / srcW, vpH / srcH);
+    const dispW = srcW * containScale;
+    const dispH = srcH * containScale;
+    const offX = (vpW - dispW) / 2;
+    const offY = (vpH - dispH) / 2;
+
+    const sx = Math.max(0, Math.round((vpBox.x - offX) / containScale));
+    const sy = Math.max(0, Math.round((vpBox.y - offY) / containScale));
+    const sx2 = Math.min(srcW, Math.round((vpBox.x + vpBox.w - offX) / containScale));
+    const sy2 = Math.min(srcH, Math.round((vpBox.y + vpBox.h - offY) / containScale));
+    const sw = sx2 - sx;
+    const sh = sy2 - sy;
+
+    if (sw < 8 || sh < 8) {
+      return null;
+    }
+
+    // Draw only the cropped detection box region into a small analysis canvas
+    const sampleW = Math.min(140, Math.max(32, sw));
+    const sampleH = Math.min(140, Math.max(32, sh));
+    workCanvas.width = sampleW;
+    workCanvas.height = sampleH;
+    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, sampleW, sampleH);
+
+    const imgData = ctx.getImageData(0, 0, sampleW, sampleH).data;
+
+    const counts = {};
+    const rgbSum = {};
+    let totalSamples = 0;
+    let lumaSum = 0;
+
+    const stride = 2;
+    for (let py = 0; py < sampleH; py += stride) {
+      for (let px = 0; px < sampleW; px += stride) {
+        const idx = (py * sampleW + px) * 4;
+        const r = imgData[idx];
+        const g = imgData[idx + 1];
+        const b = imgData[idx + 2];
+        const a = imgData[idx + 3];
+        if (a < 128) continue;
+
+        const colorId = classifyPixelColor(r, g, b);
+        counts[colorId] = (counts[colorId] || 0) + 1;
+        if (!rgbSum[colorId]) rgbSum[colorId] = { r: 0, g: 0, b: 0 };
+        rgbSum[colorId].r += r;
+        rgbSum[colorId].g += g;
+        rgbSum[colorId].b += b;
+
+        lumaSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        totalSamples += 1;
+      }
+    }
+
+    if (totalSamples === 0) return null;
+
+    const ranked = Object.entries(counts)
+      .map(([id, count]) => ({
+        id,
+        count,
+        ratio: count / totalSamples,
+        avgHex: rgbToHex(
+          rgbSum[id].r / count,
+          rgbSum[id].g / count,
+          rgbSum[id].b / count
+        ),
+        info: SHIRT_COLOR_CATALOG[id] || { id, name: id, hex: '#94A3B8' }
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    const top = ranked[0];
+    const avgLuma = lumaSum / totalSamples;
+    const confidence = Math.round(top.ratio * 100);
+
+    return {
+      dominant: top,
+      runnerUp: ranked[1] || null,
+      confidence,
+      avgLuma,
+      lowLight: avgLuma < 32,
+      boxRect: vpBox
+    };
+  }
+
+  /**
+   * Evaluates whether the detected shirt color matches the required outfit for the day.
+   */
+  function evaluateOutfitMatch(analysis, outfit, targetDay, peColors = ['green', 'cyan']) {
+    if (!analysis) {
+      return {
+        status: 'idle',
+        badge: 'รอสแกน',
+        headline: 'วางเสื้อให้อยู่ในกรอบกล่อง detect',
+        detail: 'เปิดกล้องหรืออัปโหลดรูปภาพเสื้อเพื่อตรวจสอบสีเสื้ออัตโนมัติ'
+      };
+    }
+
+    const detected = analysis.dominant;
+    const colorName = detected.info.name;
+
+    if (analysis.lowLight && detected.id === 'black') {
+      return {
+        status: 'warn',
+        badge: 'แสงค่อนข้างน้อย',
+        headline: 'ภาพมืดเกินไป กรุณาเพิ่มแสงหรือขยับเสื้อเข้ากล่อง detect',
+        detail: `ความสว่างเฉลี่ยต่ำ (${Math.round(analysis.avgLuma)}/255) อาจทำให้เพี้ยนเป็น${colorName}`
+      };
+    }
+
+    if (outfit.id === 'student') {
+      const isWhitePass = detected.id === 'white' && analysis.confidence >= 35;
+      if (isWhitePass) {
+        return {
+          status: 'pass',
+          badge: 'ถูกต้อง ✅',
+          headline: `สีเสื้อถูกต้อง! (${colorName})`,
+          detail: `${targetDay.name}ใส่ "${outfit.name}" • ตรวจพบ${colorName} ${analysis.confidence}% ในกล่อง detect`
+        };
+      }
+      return {
+        status: 'fail',
+        badge: 'สีไม่ตรง ❌',
+        headline: `สีเสื้อไม่ตรงกับชุดนักศึกษา!`,
+        detail: `ตรวจพบ "${colorName}" (${analysis.confidence}%) แต่${targetDay.name}ต้องใส่เสื้อเชิ้ต "สีขาว"`
+      };
+    }
+
+    if (outfit.id === 'pe') {
+      const allowedNames = peColors
+        .map((id) => SHIRT_COLOR_CATALOG[id]?.name || id)
+        .join(', ');
+      const isMatch = peColors.includes(detected.id) && analysis.confidence >= 30;
+      if (isMatch) {
+        return {
+          status: 'pass',
+          badge: 'ถูกต้อง ✅',
+          headline: `สีเสื้อชุดพละถูกต้อง! (${colorName})`,
+          detail: `${targetDay.name}ใส่ "${outfit.name}" • ตรงกับสีชุดพละของห้อง (${analysis.confidence}%)`
+        };
+      }
+      return {
+        status: 'fail',
+        badge: 'สีไม่ตรง ❌',
+        headline: `สีเสื้อไม่ตรงกับชุดพละที่ตั้งไว้!`,
+        detail: `ตรวจพบ "${colorName}" (${analysis.confidence}%) • สีชุดพละที่กำหนดไว้: ${allowedNames}`
+      };
+    }
+
+    if (outfit.id === 'private') {
+      return {
+        status: 'pass',
+        badge: 'ผ่าน ✅',
+        headline: `ใส่ได้! วันศุกร์เป็นชุดไปรเวท (${colorName})`,
+        detail: `ตรวจพบเสื้อ${colorName} (${analysis.confidence}%) • ชุดไปรเวทใส่ได้ทุกสีอย่างสุภาพ`
+      };
+    }
+
+    // Holiday
+    return {
+      status: 'warn',
+      badge: 'วันหยุด 🛋️',
+      headline: `ตรวจพบ${colorName} (${analysis.confidence}%)`,
+      detail: `${targetDay.name}เป็นวันหยุดเรียน • ลองสลับเลือก "วันถัดไป" หรือวัน จ.-ศ. เพื่อตรวจชุด`
+    };
+  }
+
+  class CameraDetectorController {
+    constructor() {
+      this.stream = null;
+      this.facingMode = 'environment';
+      this.isRunning = false;
+      this.isFrozen = false;
+      this.rafId = null;
+      this.lastTick = 0;
+      this.workCanvas = document.createElement('canvas');
+    }
+
+    isSupported() {
+      return Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    }
+
+    async startCamera(videoEl, preferredFacing = this.facingMode) {
+      if (!this.isSupported()) {
+        throw new Error('เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง (หรือต้องเปิดผ่าน HTTPS/localhost)');
+      }
+      this.stopCamera();
+      this.facingMode = preferredFacing;
+
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: this.facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+      } catch {
+        // Fallback without facingMode constraint (common on desktop webcams)
+        this.stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: true
+        });
+      }
+
+      videoEl.srcObject = this.stream;
+      await videoEl.play();
+      this.isRunning = true;
+      this.isFrozen = false;
+    }
+
+    stopCamera(videoEl = null) {
+      this.isRunning = false;
+      this.isFrozen = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (this.stream) {
+        this.stream.getTracks().forEach((t) => t.stop());
+        this.stream = null;
+      }
+      if (videoEl) {
+        videoEl.srcObject = null;
+      }
+    }
+
+    startLoop(onSample) {
+      const tick = (ts) => {
+        if (!this.isRunning) return;
+        if (!this.isFrozen && ts - this.lastTick >= 180) {
+          this.lastTick = ts;
+          onSample();
+        }
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  window.Room210 = window.Room210 || {};
+  window.Room210.detector = {
+    analyzeSourceRegion,
+    evaluateOutfitMatch,
+    getDetectionBoxRect,
+    CameraDetectorController
+  };
+})();
+
+/* ===== app.js ===== */
+(() => {
+  'use strict';
+
+  const {
+    STORAGE_KEYS,
+    THAI_DAYS,
+    WEEKDAYS_ORDER,
+    ALL_DAYS_ORDER,
+    DEFAULT_DAY_OUTFITS,
+    OUTFIT_TYPES,
+    SUBJECT_COLORS,
+    SAMPLE_SCHEDULE,
+    SHIRT_COLOR_CATALOG,
+    DEFAULT_PE_COLORS,
+    PE_COLOR_OPTIONS,
+    loadPeColors,
+    savePeColors,
+    createEmptySchedule,
+    loadSchedule,
+    saveSchedule,
+    sortClasses,
+    loadOutfitMap,
+    saveOutfitMap,
+    loadSettings,
+    saveSettings,
+    getOutfitForDay,
+    getNextDayIndex,
+    getNextCollegeDay,
+    formatThaiDate,
+    formatThaiTime,
+    getTotalClassCount,
+    getSubjectColorHex,
+    encodeSharePayload,
+    decodeSharePayload,
+    getOutfitIllustrationSVG
+  } = window.Room210.data;
+
+  const {
+    getNotificationPermissionState,
+    requestNotificationPermission,
+    buildNotificationPayload,
+    dispatchNotification,
+    checkScheduledAlerts,
+    getNextAlertInfo,
+    downloadCalendarICS
+  } = window.Room210.notifications;
+
+  const {
+    renderWidgetCardHTML,
+    generateScriptableCode,
+    exportWidgetCardPNG
+  } = window.Room210.widget;
+
+  const {
+    analyzeSourceRegion,
+    evaluateOutfitMatch,
+    getDetectionBoxRect,
+    CameraDetectorController
+  } = window.Room210.detector;
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const isStandaloneWidgetMode = urlParams.get('mode') === 'widget';
+
+  const state = {
+    schedule: loadSchedule(),
+    outfitMap: loadOutfitMap(),
+    settings: loadSettings(),
+    selectedDay: (() => {
+      const d = new Date().getDay();
+      return d === 0 || d === 6 ? 1 : d;
+    })(),
+    scheduleView: 'daily',
+    activeTab: 'schedule',
+    customizeOutfits: false,
+    widgetSize: 'medium',
+    widgetTheme: 'outfit',
+    selectedSubjectColor: 'indigo',
+    deferredInstallPrompt: null,
+    theme: (() => {
+      try {
+        return localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
+      } catch {
+        return 'light';
+      }
+    })(),
+    peColors: loadPeColors(),
+    detectorTarget: 'today',
+    detectorBoxSize: 'medium',
+    detectorBoxCenter: { x: 0.5, y: 0.52 },
+    detectorMode: 'idle',
+    lastDetectedAnalysis: null,
+    cameraCtrl: new CameraDetectorController()
+  };
+
+  function showToast(message) {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const item = document.createElement('div');
+    item.className = 'toast-item';
+    item.textContent = message;
+    container.appendChild(item);
+    setTimeout(() => item.remove(), 3400);
+  }
+
+  function showInAppAlertBanner(payload) {
+    const banner = document.getElementById('inAppAlertBanner');
+    if (!banner) return;
+    document.getElementById('inAppAlertEmoji').textContent = payload.targetOutfit?.emoji || '🔔';
+    document.getElementById('inAppAlertTitle').textContent = payload.title;
+    document.getElementById('inAppAlertBody').textContent = payload.body;
+    banner.classList.remove('hidden');
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    } catch {
+      // Ignore restricted storage environments
+    }
+    const toggleBtn = document.getElementById('themeToggleBtn');
+    if (toggleBtn) {
+      toggleBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    }
+  }
+
+  function checkIncomingShareHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#share=')) return;
+    const token = hash.slice('#share='.length);
+    const decoded = decodeSharePayload(token);
+    if (!decoded) return;
+
+    const replace = window.confirm('พบลิงก์ตารางเรียนห้อง 2/10 ที่เพื่อนแชร์มา! ต้องการนำเข้าตารางเรียนนี้แทนตารางเดิมหรือไม่?');
+    if (replace) {
+      state.schedule = decoded.schedule;
+      saveSchedule(state.schedule);
+      if (decoded.outfitMap) {
+        state.outfitMap = { ...DEFAULT_DAY_OUTFITS, ...decoded.outfitMap };
+        saveOutfitMap(state.outfitMap);
+      }
+      showToast('นำเข้าตารางเรียนห้อง 2/10 เรียบร้อยแล้ว!');
+    }
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  function updateClockAndCountdown() {
+    const now = new Date();
+    const clockEl = document.getElementById('liveClockLabel');
+    if (clockEl) {
+      clockEl.textContent = `${formatThaiDate(now)} • เวลา ${formatThaiTime(now)} น.`;
+    }
+
+    const nextInfo = getNextAlertInfo(now, state.settings, state.outfitMap);
+    const cdEl = document.getElementById('nextAlertCountdownText');
+    if (cdEl) {
+      if (!nextInfo) {
+        cdEl.textContent = 'ปิดการแจ้งเตือนอัตโนมัติอยู่';
+      } else {
+        const hh = String(nextInfo.hours).padStart(2, '0');
+        const mm = String(nextInfo.minutes).padStart(2, '0');
+        const ss = String(nextInfo.seconds).padStart(2, '0');
+        cdEl.textContent = `แจ้งเตือนถัดไป ${nextInfo.timeLabel} น. (${nextInfo.outfit.shortName}) อีก ${hh}:${mm}:${ss}`;
+      }
+    }
+
+    checkScheduledAlerts(
+      now,
+      () => ({ settings: state.settings, schedule: state.schedule, outfitMap: state.outfitMap }),
+      showInAppAlertBanner
+    );
+  }
+
+  function renderHero() {
+    const now = new Date();
+    const todayIdx = now.getDay();
+    const tomorrowIdx = getNextDayIndex(todayIdx);
+    const todayDay = THAI_DAYS[todayIdx];
+    const tomorrowDay = THAI_DAYS[tomorrowIdx];
+    const todayOutfit = getOutfitForDay(todayIdx, state.outfitMap);
+    const tomorrowOutfit = getOutfitForDay(tomorrowIdx, state.outfitMap);
+
+    const isEveningMode = now.getHours() >= 17;
+    const activeOutfit = isEveningMode ? tomorrowOutfit : todayOutfit;
+
+    document.documentElement.style.setProperty('--outfit-accent', activeOutfit.accent);
+    document.documentElement.style.setProperty('--outfit-accent-2', activeOutfit.accentSecondary);
+    document.documentElement.style.setProperty('--outfit-soft', activeOutfit.softBg);
+    document.documentElement.style.setProperty('--tomorrow-accent', tomorrowOutfit.accent);
+    document.documentElement.style.setProperty('--tomorrow-soft', tomorrowOutfit.softBg);
+
+    const eveningBadge = document.getElementById('eveningModeBadge');
+    eveningBadge.classList.toggle('hidden', !isEveningMode);
+
+    const focusDay = isEveningMode ? tomorrowDay : todayDay;
+    const focusDayIdx = isEveningMode ? tomorrowIdx : todayIdx;
+    const focusOutfit = isEveningMode ? tomorrowOutfit : todayOutfit;
+    const focusClasses = sortClasses(state.schedule[focusDayIdx] || []);
+
+    document.getElementById('todayDayBadge').textContent = isEveningMode
+      ? `พรุ่งนี้ • ${focusDay.name}`
+      : `วันนี้ • ${focusDay.name}`;
+    document.getElementById('todayEnglishName').textContent = focusOutfit.english;
+    document.getElementById('todayEyebrow').textContent = isEveningMode
+      ? `เตรียมชุดสำหรับ${focusDay.name} (รอบ 18:00 น.)`
+      : `ชุดที่ต้องใส่ไปวิทยาลัยวันนี้`;
+    document.getElementById('todayOutfitTitle').textContent = `${focusOutfit.emoji} ${focusOutfit.name}`;
+    document.getElementById('todayOutfitTagline').textContent = focusOutfit.tagline;
+    document.getElementById('todayOutfitArt').innerHTML = getOutfitIllustrationSVG(focusOutfit.id);
+
+    document.getElementById('todayChecklist').innerHTML = focusOutfit.checklist
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join('');
+
+    const summaryEl = document.getElementById('todayClassSummary');
+    if (focusOutfit.id === 'holiday') {
+      const nextCollege = getNextCollegeDay(focusDayIdx, state.outfitMap);
+      summaryEl.innerHTML = `
+        <span>🛋️ วันหยุดเรียน • วันเปิดเรียนถัดไป (${nextCollege.day.name}) ใส่ <strong>${escapeHtml(nextCollege.outfit.name)}</strong></span>
+        <button class="ghost-btn" type="button" id="heroAddClassShortcut">+ เพิ่มวิชา</button>
+      `;
+    } else if (focusClasses.length === 0) {
+      summaryEl.innerHTML = `
+        <span>📚 ยังไม่มีวิชาเรียนใน${focusDay.name}</span>
+        <button class="ghost-btn" type="button" id="heroAddClassShortcut">+ เพิ่มวิชา${focusDay.short}</button>
+      `;
+    } else {
+      const first = focusClasses[0];
+      const roomStr = first.room ? ` • ${escapeHtml(first.room)}` : '';
+      summaryEl.innerHTML = `
+        <span>📚 มีเรียน <strong>${focusClasses.length} วิชา</strong> • คาบแรก ${escapeHtml(first.startTime)} น. ${escapeHtml(first.subject)}${roomStr}</span>
+        <button class="ghost-btn" type="button" id="heroJumpScheduleShortcut">ดูตาราง${focusDay.short}</button>
+      `;
+    }
+
+    document.getElementById('heroAddClassShortcut')?.addEventListener('click', () => openClassModal(null, focusDayIdx));
+    document.getElementById('heroJumpScheduleShortcut')?.addEventListener('click', () => {
+      state.selectedDay = focusDayIdx;
+      switchTab('schedule');
+      renderScheduleSection();
+      document.getElementById('tab-schedule').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    const sideDay = isEveningMode ? todayDay : tomorrowDay;
+    const sideDayIdx = isEveningMode ? todayIdx : tomorrowIdx;
+    const sideOutfit = isEveningMode ? todayOutfit : tomorrowOutfit;
+    const sideClasses = sortClasses(state.schedule[sideDayIdx] || []);
+
+    document.getElementById('tomorrowDayBadge').textContent = isEveningMode
+      ? `วันนี้ • ${sideDay.name}`
+      : `วันถัดไป • ${sideDay.name}`;
+    document.getElementById('tomorrowEyebrow').textContent = isEveningMode
+      ? 'ชุดที่ใส่วันนี้'
+      : 'แจ้งเตือนเตรียมชุดพรุ่งนี้';
+    document.getElementById('tomorrowOutfitTitle').textContent = `${sideOutfit.emoji} ${sideOutfit.name}`;
+    document.getElementById('tomorrowOutfitSub').textContent = sideOutfit.tagline;
+    document.getElementById('tomorrowOutfitArt').innerHTML = getOutfitIllustrationSVG(sideOutfit.id);
+
+    const previewEl = document.getElementById('tomorrowClassesPreview');
+    if (sideClasses.length === 0) {
+      previewEl.innerHTML = `
+        <div class="tomorrow-class-row">
+          <span>📅 ตารางเรียน${sideDay.name}</span>
+          <span style="color:var(--text-muted)">${sideOutfit.id === 'holiday' ? 'วันหยุดเรียน' : 'ยังไม่มีวิชา'}</span>
+        </div>
+      `;
+    } else {
+      previewEl.innerHTML = sideClasses
+        .slice(0, 3)
+        .map(
+          (c) => `
+          <div class="tomorrow-class-row">
+            <span><strong>${escapeHtml(c.startTime)}</strong> ${escapeHtml(c.subject)}</span>
+            <span style="color:var(--text-muted)">${escapeHtml(c.room || '')}</span>
+          </div>
+        `
+        )
+        .join('') +
+        (sideClasses.length > 3 ? `<div style="font-size:0.76rem;color:var(--text-muted)">+ อีก ${sideClasses.length - 3} วิชา</div>` : '');
+    }
+
+    // Update Bento Scheduling Picker & iPhone Reminders Preview
+    const slot1El = document.getElementById('bentoScheduleSlot1');
+    const slot2El = document.getElementById('bentoScheduleSlot2');
+    if (slot1El) slot1El.textContent = `${state.settings.eveningTime || '18:00'} น. • เตรียม${tomorrowOutfit.shortName}`;
+    if (slot2El) slot2El.textContent = `${state.settings.morningTime || '05:00'} น. • เตือนเช้า${todayDay.short}`;
+
+    const phoneTimeEl = document.getElementById('bentoPhoneTime');
+    const phoneTitleEl = document.getElementById('bentoPhoneNotifTitle');
+    const phoneBodyEl = document.getElementById('bentoPhoneNotifBody');
+    if (phoneTimeEl) phoneTimeEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (phoneTitleEl) phoneTitleEl.textContent = `ห้อง 2/10 • พรุ่งนี้${tomorrowDay.name}`;
+    if (phoneBodyEl) phoneBodyEl.textContent = `เตรียมใส่ "${tomorrowOutfit.name}" ${tomorrowOutfit.emoji} (${state.settings.eveningTime || '18:00'} & ${state.settings.morningTime || '05:00'})`;
+  }
+
+  function renderWeeklyStrip() {
+    const now = new Date();
+    const todayIdx = now.getDay();
+    const tomorrowIdx = getNextDayIndex(todayIdx);
+    const grid = document.getElementById('weeklyOutfitStrip');
+
+    const isCustomized = JSON.stringify(state.outfitMap) !== JSON.stringify(DEFAULT_DAY_OUTFITS);
+    document.getElementById('resetOutfitsBtn').classList.toggle('hidden', !isCustomized && !state.customizeOutfits);
+
+    grid.innerHTML = WEEKDAYS_ORDER.map((dayIdx) => {
+      const day = THAI_DAYS[dayIdx];
+      const outfit = getOutfitForDay(dayIdx, state.outfitMap);
+      const count = (state.schedule[dayIdx] || []).length;
+      const isToday = dayIdx === todayIdx;
+      const isTomorrow = dayIdx === tomorrowIdx;
+      const isSelected = dayIdx === state.selectedDay;
+
+      const tagHtml = isToday
+        ? `<span class="day-mini-tag">วันนี้</span>`
+        : isTomorrow
+        ? `<span class="day-mini-tag tomorrow">พรุ่งนี้</span>`
+        : '';
+
+      const selectHtml = state.customizeOutfits
+        ? `<select class="day-outfit-select" data-outfit-day="${dayIdx}" aria-label="เลือกชุด${day.name}">
+            ${['student', 'pe', 'private', 'holiday']
+              .map((key) => `<option value="${key}" ${outfit.id === key ? 'selected' : ''}>${OUTFIT_TYPES[key].emoji} ${OUTFIT_TYPES[key].name}</option>`)
+              .join('')}
+          </select>`
+        : '';
+
+      return `
+        <div
+          class="day-outfit-card ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}"
+          style="--card-accent:${outfit.accent}"
+          data-select-day="${dayIdx}"
+          role="button"
+          tabindex="0"
+        >
+          <div class="day-card-top">
+            <span class="day-card-name">${day.name}</span>
+            ${tagHtml}
+          </div>
+          <div class="day-outfit-pill">${outfit.emoji} ${escapeHtml(outfit.name)}</div>
+          <div class="day-class-count">${count > 0 ? `📚 ${count} วิชาเรียน` : 'ยังไม่มีตารางเรียน'}</div>
+          ${selectHtml}
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-select-day]').forEach((card) => {
+      const selectDay = (e) => {
+        if (e.target.closest('select')) return;
+        state.selectedDay = Number(card.getAttribute('data-select-day'));
+        renderWeeklyStrip();
+        renderScheduleSection();
+        if (!state.customizeOutfits) {
+          switchTab('schedule');
+          document.getElementById('tab-schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      card.addEventListener('click', selectDay);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectDay(e);
+        }
+      });
+    });
+
+    grid.querySelectorAll('[data-outfit-day]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const d = Number(sel.getAttribute('data-outfit-day'));
+        state.outfitMap[d] = sel.value;
+        saveOutfitMap(state.outfitMap);
+        renderAll();
+        showToast(`เปลี่ยนชุด${THAI_DAYS[d].name}เป็น ${OUTFIT_TYPES[sel.value].name} แล้ว`);
+      });
+    });
+  }
+
+  function renderScheduleSection() {
+    const totalCount = getTotalClassCount(state.schedule);
+    document.getElementById('totalClassCountBadge').textContent = String(totalCount);
+
+    const isDaily = state.scheduleView === 'daily';
+    document.getElementById('scheduleDailyContainer').classList.toggle('hidden', !isDaily);
+    document.getElementById('scheduleWeeklyContainer').classList.toggle('hidden', isDaily);
+    document.getElementById('viewDailyBtn').classList.toggle('active', isDaily);
+    document.getElementById('viewWeeklyBtn').classList.toggle('active', !isDaily);
+
+    const tabsEl = document.getElementById('scheduleDayTabs');
+    tabsEl.innerHTML = ALL_DAYS_ORDER.map((dayIdx) => {
+      const day = THAI_DAYS[dayIdx];
+      const outfit = getOutfitForDay(dayIdx, state.outfitMap);
+      const count = (state.schedule[dayIdx] || []).length;
+      return `
+        <button
+          type="button"
+          class="day-tab-btn ${dayIdx === state.selectedDay ? 'active' : ''}"
+          data-day-tab="${dayIdx}"
+        >
+          <span>${outfit.emoji}</span>
+          <span>${day.name}</span>
+          <span class="day-tab-count">${count}</span>
+        </button>
+      `;
+    }).join('');
+
+    tabsEl.querySelectorAll('[data-day-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedDay = Number(btn.getAttribute('data-day-tab'));
+        renderWeeklyStrip();
+        renderScheduleSection();
+      });
+    });
+
+    const selDay = THAI_DAYS[state.selectedDay];
+    const selOutfit = getOutfitForDay(state.selectedDay, state.outfitMap);
+    const bannerEl = document.getElementById('selectedDayBanner');
+    bannerEl.innerHTML = `
+      <div>
+        <strong>${selDay.name}</strong> • ชุดที่ใส่:
+        <span style="color:${selOutfit.accent}; font-weight:800">${selOutfit.emoji} ${escapeHtml(selOutfit.name)}</span>
+      </div>
+      <button id="bannerQuickAddBtn" class="pill-btn" type="button">+ เพิ่มวิชาใน${selDay.name}</button>
+    `;
+    document.getElementById('bannerQuickAddBtn').addEventListener('click', () => openClassModal(null, state.selectedDay));
+
+    const classes = sortClasses(state.schedule[state.selectedDay] || []);
+    const listEl = document.getElementById('classListContainer');
+
+    if (classes.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:2rem">📚</div>
+          <h4>ยังไม่มีวิชาเรียนใน${selDay.name}</h4>
+          <p>กดเพิ่มวิชาเรียนของคุณ หรือกดปุ่ม "ใส่ตารางตัวอย่าง" ด้านล่างเพื่อดูตัวอย่างการจัดตาราง</p>
+          <button id="emptyAddBtn" class="pill-btn pill-btn-primary" type="button">+ เพิ่มวิชาแรกของ${selDay.name}</button>
+        </div>
+      `;
+      document.getElementById('emptyAddBtn').addEventListener('click', () => openClassModal(null, state.selectedDay));
+    } else {
+      listEl.innerHTML = classes
+        .map((item) => {
+          const hex = getSubjectColorHex(item.color);
+          return `
+            <div class="class-card" style="--class-color:${hex}">
+              <div class="class-time-col">
+                <span class="class-time-main">${escapeHtml(item.startTime)} - ${escapeHtml(item.endTime)}</span>
+                ${item.code ? `<span class="class-code-sub">${escapeHtml(item.code)}</span>` : ''}
+              </div>
+              <div class="class-info-col">
+                <h4>${escapeHtml(item.subject)}</h4>
+                <div class="class-meta-row">
+                  ${item.room ? `<span>📍 ${escapeHtml(item.room)}</span>` : ''}
+                  ${item.teacher ? `<span>👨‍🏫 ${escapeHtml(item.teacher)}</span>` : ''}
+                </div>
+                ${item.note ? `<span class="class-note-badge">📝 ${escapeHtml(item.note)}</span>` : ''}
+              </div>
+              <div class="class-actions-col">
+                <button class="icon-btn" type="button" data-edit-class="${escapeHtml(item.id)}" title="แก้ไข">✏️</button>
+                <button class="icon-btn" type="button" data-delete-class="${escapeHtml(item.id)}" title="ลบ">🗑️</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-edit-class]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-edit-class');
+          const found = (state.schedule[state.selectedDay] || []).find((c) => c.id === id);
+          if (found) openClassModal(found, state.selectedDay);
+        });
+      });
+
+      listEl.querySelectorAll('[data-delete-class]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-class');
+          state.schedule[state.selectedDay] = (state.schedule[state.selectedDay] || []).filter((c) => c.id !== id);
+          saveSchedule(state.schedule);
+          renderAll();
+          showToast('ลบวิชาเรียนเรียบร้อยแล้ว');
+        });
+      });
+    }
+
+    const matrixEl = document.getElementById('weeklyMatrixGrid');
+    matrixEl.innerHTML = WEEKDAYS_ORDER.map((dayIdx) => {
+      const day = THAI_DAYS[dayIdx];
+      const outfit = getOutfitForDay(dayIdx, state.outfitMap);
+      const dayClasses = sortClasses(state.schedule[dayIdx] || []);
+      const itemsHtml =
+        dayClasses.length > 0
+          ? dayClasses
+              .map(
+                (c) => `
+                <div class="matrix-item" style="--class-color:${getSubjectColorHex(c.color)}">
+                  <div class="matrix-item-time">${escapeHtml(c.startTime)} - ${escapeHtml(c.endTime)}</div>
+                  <div class="matrix-item-title">${escapeHtml(c.subject)}</div>
+                  ${c.room ? `<div class="matrix-item-room">📍 ${escapeHtml(c.room)}</div>` : ''}
+                </div>
+              `
+              )
+              .join('')
+          : `<div style="font-size:0.78rem;color:var(--text-muted);padding:12px 4px">ไม่มีรายวิชา</div>`;
+
+      return `
+        <div class="matrix-col">
+          <div class="matrix-col-head">
+            <strong>${day.name}</strong>
+            <span class="matrix-outfit-tag" style="color:${outfit.accent}">${outfit.emoji} ${escapeHtml(outfit.name)}</span>
+          </div>
+          ${itemsHtml}
+          <button class="ghost-btn" type="button" style="margin-top:auto" data-matrix-add="${dayIdx}">+ เพิ่มวิชา</button>
+        </div>
+      `;
+    }).join('');
+
+    matrixEl.querySelectorAll('[data-matrix-add]').forEach((btn) => {
+      btn.addEventListener('click', () => openClassModal(null, Number(btn.getAttribute('data-matrix-add'))));
+    });
+  }
+
+  function renderAlertsSection() {
+    const perm = getNotificationPermissionState();
+    const statusBadge = document.getElementById('notifStatusBadge');
+    const statusBar = document.getElementById('permissionStatusBar');
+    const reqBtn = document.getElementById('requestPermissionBtn');
+
+    if (window.location.protocol === 'file:') {
+      statusBadge.textContent = 'โหมดไฟล์ออฟไลน์';
+      statusBar.innerHTML = 'ℹ️ <strong>กำลังเปิดจากไฟล์ในเครื่อง (file://)</strong> — การแจ้งเตือนบนหน้าเว็บและไฟล์ปฏิทิน <code>.ics</code> ใช้งานได้ทันที; หากต้องการเปิดแจ้งเตือนเบราว์เซอร์ &amp; ติดตั้ง PWA แนะนำให้นำขึ้นเว็บโฮสติ้ง (HTTPS) หรือเปิดผ่าน Local Server';
+      reqBtn.textContent = '🔔 ทดสอบขอสิทธิ์แจ้งเตือน';
+    } else if (perm === 'granted') {
+      statusBadge.textContent = 'แจ้งเตือน: พร้อมทำงาน';
+      statusBar.innerHTML = '✅ <strong>อนุญาตการแจ้งเตือนแล้ว</strong> — ระบบพร้อมส่งแจ้งเตือนเวลา 18:00 น. และ 05:00 น. (เมื่อเปิดแอปหรือติดตั้งเป็น PWA)';
+      reqBtn.textContent = '✅ เปิดสิทธิ์แจ้งเตือนแล้ว';
+    } else if (perm === 'denied') {
+      statusBadge.textContent = 'แจ้งเตือน: ถูกบล็อก';
+      statusBar.innerHTML = '⚠️ <strong>เบราว์เซอร์บล็อกการแจ้งเตือนอยู่</strong> — กดไอคอนรูปกุญแจ/ตั้งค่าข้างแถบ URL เพื่ออนุญาตการแจ้งเตือน หรือใช้การดาวน์โหลดไฟล์ปฏิทิน <code>.ics</code> ด้านล่าง';
+      reqBtn.textContent = '🔓 วิธีเปิดสิทธิ์แจ้งเตือน';
+    } else if (perm === 'unsupported') {
+      statusBadge.textContent = 'ใช้แจ้งเตือนปฏิทิน';
+      statusBar.innerHTML = 'ℹ️ เบราว์เซอร์นี้ไม่รองรับ Web Push/Notification โดยตรง แนะนำให้กด <strong>"ดาวน์โหลดการแจ้งเตือนลงปฏิทิน (.ics)"</strong> ด้านล่าง';
+      reqBtn.classList.add('hidden');
+    } else {
+      statusBadge.textContent = 'เปิดแจ้งเตือน';
+      statusBar.innerHTML = '🔔 <strong>ยังไม่ได้เปิดสิทธิ์แจ้งเตือนบนเบราว์เซอร์</strong> — กดปุ่ม "เปิดสิทธิ์แจ้งเตือนเบราว์เซอร์" เพื่อรับเด้งเตือนเวลา 18:00 น. และ 05:00 น.';
+      reqBtn.textContent = '🔔 เปิดสิทธิ์แจ้งเตือนเบราว์เซอร์';
+    }
+
+    document.getElementById('eveningEnabledToggle').checked = state.settings.eveningEnabled;
+    document.getElementById('eveningTimeInput').value = state.settings.eveningTime || '18:00';
+    document.getElementById('morningEnabledToggle').checked = state.settings.morningEnabled;
+    document.getElementById('morningTimeInput').value = state.settings.morningTime || '05:00';
+    document.getElementById('includeWeekendToggle').checked = state.settings.includeWeekendAlerts;
+    document.getElementById('soundEnabledToggle').checked = state.settings.soundEnabled;
+  }
+
+  function renderWidgetStudio() {
+    const now = new Date();
+    const html = renderWidgetCardHTML({
+      schedule: state.schedule,
+      outfitMap: state.outfitMap,
+      settings: state.settings,
+      size: state.widgetSize,
+      widgetTheme: state.widgetTheme,
+      now
+    });
+
+    const mount = document.getElementById('widgetPreviewMount');
+    if (mount) mount.innerHTML = html;
+
+    const standaloneMount = document.getElementById('standaloneWidgetMount');
+    if (standaloneMount && isStandaloneWidgetMode) {
+      standaloneMount.innerHTML = html;
+    }
+
+    const codePreview = document.getElementById('scriptableCodePreview');
+    if (codePreview && !codePreview.classList.contains('hidden')) {
+      codePreview.textContent = generateScriptableCode(state.schedule, state.outfitMap, state.settings);
+    }
+  }
+
+  function renderColorPicker() {
+    const row = document.getElementById('colorPickerRow');
+    row.innerHTML = SUBJECT_COLORS.map(
+      (c) => `
+        <button
+          type="button"
+          class="color-swatch ${state.selectedSubjectColor === c.id ? 'active' : ''}"
+          style="--swatch-hex:${c.hex}"
+          data-swatch="${c.id}"
+        >
+          <span class="swatch-dot"></span>
+          <span>${c.label}</span>
+        </button>
+      `
+    ).join('');
+
+    row.querySelectorAll('[data-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedSubjectColor = btn.getAttribute('data-swatch');
+        renderColorPicker();
+      });
+    });
+  }
+
+  function openClassModal(existingItem = null, defaultDay = state.selectedDay) {
+    const modal = document.getElementById('classModal');
+    const errEl = document.getElementById('classFormError');
+    errEl.classList.add('hidden');
+
+    if (existingItem) {
+      document.getElementById('classModalTitle').textContent = 'แก้ไขวิชาเรียน';
+      document.getElementById('classIdInput').value = existingItem.id;
+      document.getElementById('classDaySelect').value = String(defaultDay);
+      document.getElementById('classCodeInput').value = existingItem.code || '';
+      document.getElementById('classSubjectInput').value = existingItem.subject || '';
+      document.getElementById('classStartInput').value = existingItem.startTime || '08:30';
+      document.getElementById('classEndInput').value = existingItem.endTime || '10:30';
+      document.getElementById('classRoomInput').value = existingItem.room || '';
+      document.getElementById('classTeacherInput').value = existingItem.teacher || '';
+      document.getElementById('classNoteInput').value = existingItem.note || '';
+      state.selectedSubjectColor = existingItem.color || 'indigo';
+    } else {
+      document.getElementById('classModalTitle').textContent = 'เพิ่มวิชาเรียน';
+      document.getElementById('classIdInput').value = '';
+      document.getElementById('classDaySelect').value = String(defaultDay);
+      document.getElementById('classCodeInput').value = '';
+      document.getElementById('classSubjectInput').value = '';
+      document.getElementById('classStartInput').value = '08:30';
+      document.getElementById('classEndInput').value = '10:30';
+      document.getElementById('classRoomInput').value = '';
+      document.getElementById('classTeacherInput').value = '';
+      document.getElementById('classNoteInput').value = '';
+      state.selectedSubjectColor = 'indigo';
+    }
+
+    renderColorPicker();
+    modal.classList.remove('hidden');
+    setTimeout(() => document.getElementById('classSubjectInput').focus(), 40);
+  }
+
+  function closeClassModal() {
+    document.getElementById('classModal').classList.add('hidden');
+  }
+
+  function switchTab(tabName) {
+    if (state.activeTab === 'detector' && tabName !== 'detector' && state.cameraCtrl.isRunning) {
+      stopDetectorCamera();
+    }
+    state.activeTab = tabName;
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+    });
+    if (tabName === 'detector') {
+      renderDetectorSection();
+      requestAnimationFrame(positionDetectionBoxOverlay);
+    }
+  }
+
+  function renderAll() {
+    if (isStandaloneWidgetMode) {
+      renderWidgetStudio();
+      return;
+    }
+    renderHero();
+    renderWeeklyStrip();
+    renderScheduleSection();
+    renderAlertsSection();
+    renderWidgetStudio();
+    renderDetectorSection();
+  }
+
+  // ---------------- Camera Shirt Detector ----------------
+  function getDetectorTargetDayAndOutfit() {
+    const now = new Date();
+    let dayIdx = now.getDay();
+    if (state.detectorTarget === 'tomorrow') {
+      dayIdx = getNextDayIndex(dayIdx);
+    } else if (state.detectorTarget !== 'today') {
+      dayIdx = Number(state.detectorTarget);
+    }
+    const day = THAI_DAYS[dayIdx];
+    const outfit = getOutfitForDay(dayIdx, state.outfitMap);
+    return { dayIdx, day, outfit };
+  }
+
+  function positionDetectionBoxOverlay() {
+    const vp = document.getElementById('detectorViewport');
+    const box = document.getElementById('detectionBoxOverlay');
+    if (!vp || !box) return;
+    const w = vp.clientWidth;
+    const h = vp.clientHeight;
+    if (!w || !h) return;
+
+    const rect = getDetectionBoxRect(w, h, state.detectorBoxSize, state.detectorBoxCenter);
+    box.style.left = `${rect.x}px`;
+    box.style.top = `${rect.y}px`;
+    box.style.width = `${rect.w}px`;
+    box.style.height = `${rect.h}px`;
+  }
+
+  function updateDetectorUIWithResult(analysis) {
+    state.lastDetectedAnalysis = analysis;
+    const { day, outfit } = getDetectorTargetDayAndOutfit();
+    const verdict = evaluateOutfitMatch(analysis, outfit, day, state.peColors);
+
+    const box = document.getElementById('detectionBoxOverlay');
+    const boxLabel = document.getElementById('detectBoxLabel');
+    const card = document.getElementById('detectorVerdictCard');
+
+    if (box) {
+      box.classList.remove('status-idle', 'status-pass', 'status-fail', 'status-warn');
+      box.classList.add(`status-${verdict.status}`);
+    }
+    if (card) {
+      card.classList.remove('status-idle', 'status-pass', 'status-fail', 'status-warn');
+      card.classList.add(`status-${verdict.status}`);
+    }
+
+    document.getElementById('verdictBadge').textContent = verdict.badge;
+    document.getElementById('verdictHeadline').textContent = verdict.headline;
+    document.getElementById('verdictDetail').textContent = verdict.detail;
+
+    const bentoDetectEl = document.getElementById('bentoDetectStatus');
+    if (bentoDetectEl) {
+      bentoDetectEl.textContent = analysis ? `${analysis.dominant.info.name} • ${verdict.badge}` : 'ตรวจสีเสื้อ';
+    }
+
+    if (!analysis) {
+      if (boxLabel) boxLabel.textContent = 'กล่อง Detect • รอสแกน';
+      document.getElementById('verdictConfidence').textContent = 'ความมั่นใจ —%';
+      document.getElementById('detectedColorSwatch').style.background = '#94a3b8';
+      document.getElementById('detectedColorName').textContent = 'ยังไม่ได้สแกน';
+      document.getElementById('detectedRunnerUp').textContent = '—';
+      document.getElementById('confidenceFill').style.width = '0%';
+      return;
+    }
+
+    const dom = analysis.dominant;
+    if (boxLabel) {
+      boxLabel.textContent = `${dom.info.name} (${analysis.confidence}%) • ${verdict.badge}`;
+    }
+    document.getElementById('verdictConfidence').textContent = `ความมั่นใจ ${analysis.confidence}%`;
+    document.getElementById('detectedColorSwatch').style.background = dom.avgHex;
+    document.getElementById('detectedColorName').textContent = dom.info.name;
+    document.getElementById('detectedRunnerUp').textContent = analysis.runnerUp
+      ? `สีรองในกล่อง: ${analysis.runnerUp.info.name} (${Math.round(analysis.runnerUp.ratio * 100)}%)`
+      : 'สีเดียวสม่ำเสมอในกล่อง Detect';
+    document.getElementById('confidenceFill').style.width = `${analysis.confidence}%`;
+  }
+
+  function runDetectionSample() {
+    const vp = document.getElementById('detectorViewport');
+    if (!vp) return;
+    let sourceEl = null;
+    if (state.detectorMode === 'camera') {
+      const video = document.getElementById('detectorVideo');
+      if (video && video.readyState >= 2) sourceEl = video;
+    } else if (state.detectorMode === 'image') {
+      const img = document.getElementById('detectorImage');
+      if (img && img.complete && img.naturalWidth > 0) sourceEl = img;
+    }
+    if (!sourceEl) return;
+
+    const analysis = analyzeSourceRegion(sourceEl, state.cameraCtrl.workCanvas, {
+      viewportWidth: vp.clientWidth,
+      viewportHeight: vp.clientHeight,
+      sizePreset: state.detectorBoxSize,
+      boxCenter: state.detectorBoxCenter
+    });
+    updateDetectorUIWithResult(analysis);
+  }
+
+  function stopDetectorCamera() {
+    const video = document.getElementById('detectorVideo');
+    state.cameraCtrl.stopCamera(video);
+    if (state.detectorMode === 'camera') {
+      state.detectorMode = 'idle';
+      video?.classList.add('hidden');
+      document.getElementById('detectorViewport')?.classList.remove('is-active');
+      document.getElementById('detectorEmptyPlaceholder')?.classList.remove('hidden');
+      document.getElementById('detectionBoxOverlay')?.classList.add('hidden');
+      updateDetectorUIWithResult(null);
+    }
+    document.getElementById('startCameraBtn')?.classList.remove('hidden');
+    document.getElementById('stopCameraBtn')?.classList.add('hidden');
+    document.getElementById('switchCameraBtn')?.classList.add('hidden');
+    document.getElementById('freezeCameraBtn')?.classList.add('hidden');
+  }
+
+  function renderDetectorSection() {
+    const { day, outfit } = getDetectorTargetDayAndOutfit();
+    const chip = document.getElementById('detectorExpectedChip');
+    if (chip) {
+      let reqHint = outfit.name;
+      if (outfit.id === 'student') reqHint = 'ชุดนักศึกษา (เสื้อสีขาว)';
+      else if (outfit.id === 'pe') {
+        const peNames = state.peColors.map((id) => SHIRT_COLOR_CATALOG[id]?.name || id).join('/');
+        reqHint = `ชุดพละ (${peNames})`;
+      } else if (outfit.id === 'private') {
+        reqHint = 'ชุดไปรเวท (ใส่ได้ทุกสี)';
+      }
+      chip.textContent = `${day.name}: ${outfit.emoji} ${reqHint}`;
+    }
+
+    const peGrid = document.getElementById('peColorPickerGrid');
+    if (peGrid) {
+      peGrid.innerHTML = PE_COLOR_OPTIONS.map((id) => {
+        const info = SHIRT_COLOR_CATALOG[id];
+        const active = state.peColors.includes(id);
+        return `
+          <button type="button" class="pe-color-btn ${active ? 'active' : ''}" data-pe-color="${id}">
+            <span class="pe-color-dot" style="background:${info.hex}"></span>
+            <span>${escapeHtml(info.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      peGrid.querySelectorAll('[data-pe-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-pe-color');
+          if (state.peColors.includes(id)) {
+            if (state.peColors.length === 1) {
+              showToast('ต้องเลือกสีชุดพละอย่างน้อย 1 สี');
+              return;
+            }
+            state.peColors = state.peColors.filter((c) => c !== id);
+          } else {
+            state.peColors = [...state.peColors, id];
+          }
+          savePeColors(state.peColors);
+          renderDetectorSection();
+          if (state.lastDetectedAnalysis) updateDetectorUIWithResult(state.lastDetectedAnalysis);
+        });
+      });
+    }
+
+    if (state.lastDetectedAnalysis) {
+      updateDetectorUIWithResult(state.lastDetectedAnalysis);
+    } else {
+      updateDetectorUIWithResult(null);
+    }
+  }
+
+  function bindEvents() {
+    document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    document.getElementById('standaloneThemeBtn')?.addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      state.widgetTheme = state.theme === 'dark' ? 'dark' : 'outfit';
+      renderWidgetStudio();
+    });
+
+    document.getElementById('standaloneWidgetSize')?.addEventListener('change', (e) => {
+      state.widgetSize = e.target.value;
+      renderWidgetStudio();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.querySelectorAll('[data-goto-tab]').forEach((btn) => {
+      const go = () => {
+        const target = btn.getAttribute('data-goto-tab');
+        switchTab(target);
+        document.getElementById(`tab-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      btn.addEventListener('click', go);
+      if (btn.getAttribute('role') === 'button') {
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            go();
+          }
+        });
+      }
+    });
+
+    document.getElementById('dismissAlertBannerBtn')?.addEventListener('click', () => {
+      document.getElementById('inAppAlertBanner').classList.add('hidden');
+    });
+
+    document.getElementById('toggleCustomizeOutfitsBtn')?.addEventListener('click', () => {
+      state.customizeOutfits = !state.customizeOutfits;
+      document.getElementById('toggleCustomizeOutfitsBtn').textContent = state.customizeOutfits
+        ? '✓ เสร็จสิ้นการปรับแต่ง'
+        : '✏️ ปรับแต่งชุดรายวัน';
+      renderWeeklyStrip();
+    });
+
+    document.getElementById('resetOutfitsBtn')?.addEventListener('click', () => {
+      state.outfitMap = { ...DEFAULT_DAY_OUTFITS };
+      saveOutfitMap(state.outfitMap);
+      state.customizeOutfits = false;
+      document.getElementById('toggleCustomizeOutfitsBtn').textContent = '✏️ ปรับแต่งชุดรายวัน';
+      renderAll();
+      showToast('รีเซ็ตตารางชุดเป็นค่ามาตรฐานห้อง 2/10 แล้ว');
+    });
+
+    document.getElementById('viewDailyBtn')?.addEventListener('click', () => {
+      state.scheduleView = 'daily';
+      renderScheduleSection();
+    });
+    document.getElementById('viewWeeklyBtn')?.addEventListener('click', () => {
+      state.scheduleView = 'weekly';
+      renderScheduleSection();
+    });
+    document.getElementById('addClassBtn')?.addEventListener('click', () => openClassModal(null, state.selectedDay));
+
+    document.getElementById('closeClassModalBtn')?.addEventListener('click', closeClassModal);
+    document.getElementById('cancelClassModalBtn')?.addEventListener('click', closeClassModal);
+    document.getElementById('classModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'classModal') closeClassModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeClassModal();
+    });
+
+    document.getElementById('classForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('classIdInput').value;
+      const targetDay = Number(document.getElementById('classDaySelect').value);
+      const subject = document.getElementById('classSubjectInput').value.trim();
+      const code = document.getElementById('classCodeInput').value.trim();
+      const startTime = document.getElementById('classStartInput').value;
+      const endTime = document.getElementById('classEndInput').value;
+      const room = document.getElementById('classRoomInput').value.trim();
+      const teacher = document.getElementById('classTeacherInput').value.trim();
+      const note = document.getElementById('classNoteInput').value.trim();
+      const errEl = document.getElementById('classFormError');
+
+      if (!subject) {
+        errEl.textContent = 'กรุณากรอกชื่อวิชาเรียน';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (startTime >= endTime) {
+        errEl.textContent = 'เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มเรียน';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const entry = {
+        id: id || `cls-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        subject,
+        code,
+        startTime,
+        endTime,
+        room,
+        teacher,
+        color: state.selectedSubjectColor,
+        note
+      };
+
+      if (id) {
+        for (const d of ALL_DAYS_ORDER) {
+          state.schedule[d] = (state.schedule[d] || []).filter((c) => c.id !== id);
+        }
+      }
+
+      state.schedule[targetDay] = sortClasses([...(state.schedule[targetDay] || []), entry]);
+      state.selectedDay = targetDay;
+      saveSchedule(state.schedule);
+      closeClassModal();
+      renderAll();
+      showToast(id ? 'อัปเดตวิชาเรียนเรียบร้อยแล้ว' : `เพิ่มวิชา "${subject}" ลงใน${THAI_DAYS[targetDay].name}แล้ว`);
+    });
+
+    document.getElementById('loadSampleScheduleBtn')?.addEventListener('click', () => {
+      if (getTotalClassCount(state.schedule) > 0) {
+        if (!window.confirm('ต้องการแทนที่ตารางเดิมด้วยตารางเรียนตัวอย่างของห้อง 2/10 หรือไม่?')) return;
+      }
+      state.schedule = JSON.parse(JSON.stringify(SAMPLE_SCHEDULE));
+      saveSchedule(state.schedule);
+      renderAll();
+      showToast('ใส่ตารางเรียนตัวอย่างห้อง 2/10 แล้ว สามารถแก้ไขได้ตามจริง');
+    });
+
+    document.getElementById('clearScheduleBtn')?.addEventListener('click', () => {
+      if (getTotalClassCount(state.schedule) === 0) {
+        showToast('ตารางเรียนว่างอยู่แล้ว');
+        return;
+      }
+      if (!window.confirm('ยืนยันล้างตารางเรียนทั้งหมดหรือไม่?')) return;
+      state.schedule = createEmptySchedule();
+      saveSchedule(state.schedule);
+      renderAll();
+      showToast('ล้างตารางเรียนทั้งหมดเรียบร้อยแล้ว');
+    });
+
+    document.getElementById('shareScheduleBtn')?.addEventListener('click', async () => {
+      const token = encodeSharePayload(state.schedule, state.outfitMap);
+      const base = window.location.href.split('#')[0];
+      const shareUrl = `${base}#share=${token}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('คัดลอกลิงก์แชร์ตารางห้อง 2/10 แล้ว! ส่งให้เพื่อนในกลุ่มได้เลย');
+      } catch {
+        window.prompt('คัดลอกลิงก์นี้ไปแชร์ให้เพื่อนห้อง 2/10:', shareUrl);
+      }
+    });
+
+    document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+      const payload = {
+        room: '2/10',
+        exportedAt: new Date().toISOString(),
+        outfitMap: state.outfitMap,
+        schedule: state.schedule
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'room-2-10-schedule.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    document.getElementById('importJsonInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.schedule) throw new Error('Invalid format');
+        const next = createEmptySchedule();
+        for (const d of ALL_DAYS_ORDER) {
+          if (Array.isArray(parsed.schedule[d])) {
+            next[d] = sortClasses(parsed.schedule[d]);
+          }
+        }
+        state.schedule = next;
+        saveSchedule(state.schedule);
+        if (parsed.outfitMap) {
+          state.outfitMap = { ...DEFAULT_DAY_OUTFITS, ...parsed.outfitMap };
+          saveOutfitMap(state.outfitMap);
+        }
+        renderAll();
+        showToast('นำเข้าตารางเรียนจากไฟล์ JSON เรียบร้อยแล้ว');
+      } catch {
+        showToast('ไฟล์ JSON ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('requestPermissionBtn')?.addEventListener('click', async () => {
+      const res = await requestNotificationPermission();
+      renderAlertsSection();
+      if (res === 'granted') {
+        showToast('เปิดสิทธิ์การแจ้งเตือนสำเร็จ! ลองกดปุ่มทดสอบดูได้เลย');
+      } else if (res === 'denied') {
+        showToast('สิทธิ์ถูกปิดกั้น กรุณาปลดล็อกในการตั้งค่าเว็บไซต์ของเบราว์เซอร์');
+      }
+    });
+
+    const bindSetting = (id, key, prop = 'checked') => {
+      document.getElementById(id)?.addEventListener('change', (e) => {
+        state.settings[key] = e.target[prop];
+        saveSettings(state.settings);
+        renderHero();
+        updateClockAndCountdown();
+        renderWidgetStudio();
+        showToast('บันทึกการตั้งค่าแจ้งเตือนแล้ว');
+      });
+    };
+
+    bindSetting('eveningEnabledToggle', 'eveningEnabled', 'checked');
+    bindSetting('eveningTimeInput', 'eveningTime', 'value');
+    bindSetting('morningEnabledToggle', 'morningEnabled', 'checked');
+    bindSetting('morningTimeInput', 'morningTime', 'value');
+    bindSetting('includeWeekendToggle', 'includeWeekendAlerts', 'checked');
+    bindSetting('soundEnabledToggle', 'soundEnabled', 'checked');
+
+    const triggerTestAlert = async (slot) => {
+      const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
+      showInAppAlertBanner(payload);
+      if (getNotificationPermissionState() === 'default') {
+        await requestNotificationPermission();
+        renderAlertsSection();
+      }
+      const result = await dispatchNotification(payload, state.settings, null);
+      if (result.delivered) {
+        showToast(`ส่งการแจ้งเตือนรอบ${slot === 'evening' ? 'เย็น 18:00' : 'เช้า 05:00'} แล้ว`);
+      } else {
+        showToast(`แสดงแจ้งเตือนบนหน้าเว็บแล้ว (${slot === 'evening' ? 'รอบเย็น 18:00' : 'รอบเช้า 05:00'})`);
+      }
+    };
+
+    document.getElementById('testEveningBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
+    document.getElementById('testEveningAlertQuickBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
+    document.getElementById('testMorningBtn')?.addEventListener('click', () => triggerTestAlert('morning'));
+
+    document.getElementById('downloadIcsBtn')?.addEventListener('click', () => {
+      downloadCalendarICS(state.schedule, state.outfitMap, state.settings);
+      showToast('ดาวน์โหลดไฟล์ปฏิทินแจ้งเตือน (.ics) แล้ว! เปิดไฟล์เพื่อเพิ่มลงแอปปฏิทินได้เลย');
+    });
+
+    document.querySelectorAll('.widget-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.widget-size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.widgetSize = btn.getAttribute('data-size');
+        renderWidgetStudio();
+      });
+    });
+
+    document.querySelectorAll('.widget-theme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.widget-theme-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.widgetTheme = btn.getAttribute('data-wtheme');
+        renderWidgetStudio();
+      });
+    });
+
+    document.getElementById('copyWidgetUrlBtn')?.addEventListener('click', async () => {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      const widgetUrl = `${base}?mode=widget`;
+      try {
+        await navigator.clipboard.writeText(widgetUrl);
+        showToast('คัดลอกลิงก์หน้าวิดเจ็ต (?mode=widget) เรียบร้อยแล้ว');
+      } catch {
+        window.prompt('คัดลอกลิงก์หน้าวิดเจ็ต:', widgetUrl);
+      }
+    });
+
+    document.getElementById('exportSquareWidgetPngBtn')?.addEventListener('click', () => {
+      exportWidgetCardPNG(state.schedule, state.outfitMap, state.settings, 'square');
+      showToast('ดาวน์โหลดภาพการ์ด Photo Widget (1:1) แล้ว!');
+    });
+
+    document.getElementById('exportWallpaperPngBtn')?.addEventListener('click', () => {
+      exportWidgetCardPNG(state.schedule, state.outfitMap, state.settings, 'wallpaper');
+      showToast('ดาวน์โหลดภาพหน้าจอล็อกตารางห้อง 2/10 แล้ว!');
+    });
+
+    document.getElementById('copyScriptableBtn')?.addEventListener('click', async () => {
+      const code = generateScriptableCode(state.schedule, state.outfitMap, state.settings);
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('คัดลอกโค้ดวิดเจ็ต iPhone (Scriptable) แล้ว!');
+      } catch {
+        const pre = document.getElementById('scriptableCodePreview');
+        pre.textContent = code;
+        pre.classList.remove('hidden');
+        showToast('แสดงโค้ด Scriptable ด้านล่าง สามารถคัดลอกได้เลย');
+      }
+    });
+
+    document.getElementById('toggleScriptableCodeBtn')?.addEventListener('click', () => {
+      const pre = document.getElementById('scriptableCodePreview');
+      const isHidden = pre.classList.contains('hidden');
+      if (isHidden) {
+        pre.textContent = generateScriptableCode(state.schedule, state.outfitMap, state.settings);
+        pre.classList.remove('hidden');
+      } else {
+        pre.classList.add('hidden');
+      }
+    });
+
+    const triggerInstallPrompt = async () => {
+      if (!state.deferredInstallPrompt) return;
+      state.deferredInstallPrompt.prompt();
+      const { outcome } = await state.deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('กำลังติดตั้งแอปชุดห้อง 2/10 ลงหน้าจอหลัก!');
+      }
+      state.deferredInstallPrompt = null;
+      document.getElementById('installPwaBtn')?.classList.add('hidden');
+      document.getElementById('studioInstallPwaBtn')?.classList.add('hidden');
+    };
+
+    document.getElementById('installPwaBtn')?.addEventListener('click', triggerInstallPrompt);
+    document.getElementById('studioInstallPwaBtn')?.addEventListener('click', triggerInstallPrompt);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      document.getElementById('installPwaBtn')?.classList.remove('hidden');
+      document.getElementById('studioInstallPwaBtn')?.classList.remove('hidden');
+    });
+
+    // Camera Shirt Detector Events
+    document.getElementById('detectorTargetSelect')?.addEventListener('change', (e) => {
+      state.detectorTarget = e.target.value;
+      renderDetectorSection();
+    });
+
+    document.querySelectorAll('.box-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.box-size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.detectorBoxSize = btn.getAttribute('data-boxsize');
+        positionDetectionBoxOverlay();
+        runDetectionSample();
+      });
+    });
+
+    const viewportEl = document.getElementById('detectorViewport');
+    let isDraggingBox = false;
+    const moveBoxToPointer = (e) => {
+      if (!viewportEl || state.detectorMode === 'idle') return;
+      const rect = viewportEl.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      state.detectorBoxCenter = {
+        x: Math.max(0.15, Math.min(0.85, nx)),
+        y: Math.max(0.15, Math.min(0.85, ny))
+      };
+      positionDetectionBoxOverlay();
+      runDetectionSample();
+    };
+    viewportEl?.addEventListener('pointerdown', (e) => {
+      if (state.detectorMode === 'idle') return;
+      isDraggingBox = true;
+      moveBoxToPointer(e);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isDraggingBox) moveBoxToPointer(e);
+    });
+    window.addEventListener('pointerup', () => {
+      isDraggingBox = false;
+    });
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'detector') {
+        positionDetectionBoxOverlay();
+      }
+    });
+
+    const startCameraWithFacing = async (facing) => {
+      const errEl = document.getElementById('cameraErrorMsg');
+      errEl?.classList.add('hidden');
+      const video = document.getElementById('detectorVideo');
+      const img = document.getElementById('detectorImage');
+      try {
+        await state.cameraCtrl.startCamera(video, facing);
+        state.detectorMode = 'camera';
+        img?.classList.add('hidden');
+        document.getElementById('detectorEmptyPlaceholder')?.classList.add('hidden');
+        document.getElementById('detectorViewport')?.classList.add('is-active');
+        video?.classList.remove('hidden');
+        document.getElementById('detectionBoxOverlay')?.classList.remove('hidden');
+
+        document.getElementById('startCameraBtn')?.classList.add('hidden');
+        document.getElementById('stopCameraBtn')?.classList.remove('hidden');
+        document.getElementById('switchCameraBtn')?.classList.remove('hidden');
+        const freezeBtn = document.getElementById('freezeCameraBtn');
+        if (freezeBtn) {
+          freezeBtn.classList.remove('hidden');
+          freezeBtn.textContent = '⏸ หยุดภาพตรวจ';
+        }
+
+        requestAnimationFrame(() => {
+          positionDetectionBoxOverlay();
+          state.cameraCtrl.startLoop(runDetectionSample);
+        });
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = `ไม่สามารถเปิดกล้องได้: ${err?.message || 'กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "อัปโหลดรูปเสื้อ" แทน'}`;
+          errEl.classList.remove('hidden');
+        }
+      }
+    };
+
+    document.getElementById('startCameraBtn')?.addEventListener('click', () => {
+      startCameraWithFacing(state.cameraCtrl.facingMode);
+    });
+
+    document.getElementById('stopCameraBtn')?.addEventListener('click', stopDetectorCamera);
+
+    document.getElementById('switchCameraBtn')?.addEventListener('click', () => {
+      const nextFacing = state.cameraCtrl.facingMode === 'environment' ? 'user' : 'environment';
+      startCameraWithFacing(nextFacing);
+    });
+
+    document.getElementById('freezeCameraBtn')?.addEventListener('click', () => {
+      if (!state.cameraCtrl.isRunning) return;
+      state.cameraCtrl.isFrozen = !state.cameraCtrl.isFrozen;
+      const video = document.getElementById('detectorVideo');
+      const btn = document.getElementById('freezeCameraBtn');
+      if (state.cameraCtrl.isFrozen) {
+        video?.pause();
+        runDetectionSample();
+        if (btn) btn.textContent = '▶ สแกนต่อ';
+      } else {
+        video?.play();
+        if (btn) btn.textContent = '⏸ หยุดภาพตรวจ';
+      }
+    });
+
+    document.getElementById('detectorImageUpload')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      stopDetectorCamera();
+      document.getElementById('cameraErrorMsg')?.classList.add('hidden');
+
+      const img = document.getElementById('detectorImage');
+      const reader = new FileReader();
+      reader.onload = () => {
+        img.onload = () => {
+          state.detectorMode = 'image';
+          document.getElementById('detectorEmptyPlaceholder')?.classList.add('hidden');
+          document.getElementById('detectorViewport')?.classList.add('is-active');
+          document.getElementById('detectorVideo')?.classList.add('hidden');
+          img.classList.remove('hidden');
+          document.getElementById('detectionBoxOverlay')?.classList.remove('hidden');
+          requestAnimationFrame(() => {
+            positionDetectionBoxOverlay();
+            runDetectionSample();
+          });
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('calibratePeFromBoxBtn')?.addEventListener('click', () => {
+      if (!state.lastDetectedAnalysis) {
+        showToast('กรุณาเปิดกล้องหรืออัปโหลดรูปเสื้อพละเข้าในกล่อง Detect ก่อน');
+        return;
+      }
+      const detectedId = state.lastDetectedAnalysis.dominant.id;
+      const detectedName = state.lastDetectedAnalysis.dominant.info.name;
+      state.peColors = [detectedId];
+      savePeColors(state.peColors);
+      renderDetectorSection();
+      showToast(`บันทึก "${detectedName}" เป็นสีชุดพละของห้อง 2/10 เรียบร้อยแล้ว`);
+    });
+
+    document.getElementById('resetPeColorsBtn')?.addEventListener('click', () => {
+      state.peColors = [...DEFAULT_PE_COLORS];
+      savePeColors(state.peColors);
+      renderDetectorSection();
+      showToast('รีเซ็ตสีชุดพละเป็นค่าเริ่มต้นแล้ว');
+    });
+  }
+
+  async function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (window.location.protocol === 'file:') return;
+    try {
+      await navigator.serviceWorker.register('./sw.js');
+    } catch {
+      // Service worker registration skipped if blocked
+    }
+  }
+
+  function init() {
+    applyTheme(state.theme);
+
+    if (isStandaloneWidgetMode) {
+      document.getElementById('mainAppShell')?.classList.add('hidden');
+      document.getElementById('standaloneWidgetView')?.classList.remove('hidden');
+    } else {
+      checkIncomingShareHash();
+      const h = window.location.hash;
+      if (h === '#alerts') switchTab('alerts');
+      else if (h === '#widget') switchTab('widget');
+      else if (h === '#detector') switchTab('detector');
+      else if (h === '#schedule') switchTab('schedule');
+    }
+
+    bindEvents();
+    renderAll();
+    updateClockAndCountdown();
+    setInterval(updateClockAndCountdown, 1000);
+    registerServiceWorker();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+  </script>
+</body>
 </html>
-

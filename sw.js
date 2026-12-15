@@ -1,17 +1,12 @@
-const CACHE_NAME = 'room210-outfit-v5';
+const CACHE_NAME = 'room210-outfit-v6';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
-  './js/data.js',
-  './js/notifications.js',
-  './js/widget-studio.js',
-  './js/camera-detect.js',
-  './js/app.js',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,8 +30,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so fresh deployments on GitHub Pages load immediately,
-  // with automatic offline fallback to cache.
   event.respondWith(
     fetch(event.request)
       .then((res) => {
