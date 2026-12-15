@@ -3277,7 +3277,7 @@
         <div>
           <div class="install-hero-title">
             <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.0 พร้อมโหลด</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.1 พร้อมโหลด</span>
           </div>
           <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
@@ -4238,7 +4238,7 @@
           <span id="guideTagAndroid" class="guide-device-tag hidden">เครื่องของคุณ (Android)</span><br />
           <strong>🤖 Android (ติดตั้งไฟล์ APK โดยตรง):</strong><br />
           1) แตะปุ่มสีเขียว <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบน แล้วเปิดไฟล์ <code>PTECH-Room-2-10.apk</code> เพื่อติดตั้ง<br />
-          2) หากระบบ Android / Play Protect เตือนเรื่องนักพัฒนาที่ไม่รู้จัก (เพราะเป็นแอปใช้ในห้อง ยังไม่ขึ้น Play Store) ให้แตะ <strong>"รายละเอียดเพิ่มเติม" → "ติดตั้งต่อไป"</strong> (ตัวแอปทำงานแบบออฟไลน์และไม่ขอสิทธิ์อินเทอร์เน็ต)<br />
+          2) หากระบบ Android / Play Protect เตือนเรื่องนักพัฒนาที่ไม่รู้จัก (เพราะเป็นแอปใช้ในห้อง ยังไม่ขึ้น Play Store) ให้แตะ <strong>"รายละเอียดเพิ่มเติม" → "ติดตั้งต่อไป"</strong> (ตัวแอปเชื่อมต่อเฉพาะฐานข้อมูลห้อง 2/10 แบบ HTTPS และเปิดดูข้อมูลที่บันทึกไว้แบบออฟไลน์ได้)<br />
           3) หรือเปิดใน Chrome แล้วกดเมนู <strong>⋮ → "ติดตั้งแอป" (Install app)</strong> เพื่อเพิ่มลงหน้าจอโฮมได้ทันที
         </div>
         <div id="guideStepDesktop" class="guide-step-item">
@@ -7601,7 +7601,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.0 พร้อมโหลด';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.1 พร้อมโหลด';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -9003,6 +9003,11 @@ Script.complete();`;
         setInterval(updateClockAndCountdown, 1000);
         registerServiceWorker();
         void syncWithSupabase(false);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            void syncWithSupabase(true);
+          }
+        });
         setInterval(() => {
           if (document.visibilityState === 'visible') {
             void syncWithSupabase(true);
