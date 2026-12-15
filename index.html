@@ -26,6 +26,7 @@
     <div class="standalone-widget-bar">
       <span class="brand-badge">ห้อง 2/10 • โหมดวิดเจ็ต</span>
       <div class="standalone-widget-actions">
+        <button id="standaloneNotifyBtn" class="pill-btn" type="button" title="ส่งการแจ้งเตือนชุดตอนนี้">🔔 แจ้งเตือน</button>
         <select id="standaloneWidgetSize" class="mini-select" aria-label="ขนาดวิดเจ็ต">
           <option value="compact">2×2 กะทัดรัด</option>
           <option value="medium" selected>4×2 แนวนอน</option>
@@ -79,6 +80,24 @@
           <span>ติดตั้งแอป</span>
         </button>
 
+        <div id="authActionGroup" class="auth-topbar-group">
+          <button id="openLoginBtn" class="pill-btn" type="button">
+            <span>🔐</span>
+            <span>เข้าสู่ระบบ</span>
+          </button>
+          <button id="openRegisterBtn" class="pill-btn pill-btn-dark" type="button">
+            <span>✨</span>
+            <span>สมัครสมาชิก</span>
+          </button>
+        </div>
+
+        <div id="userSessionChip" class="user-session-chip hidden">
+          <span id="sessionRoleBadge" class="session-role-pill">สมาชิก</span>
+          <span id="sessionUsernameLabel">ผู้ใช้</span>
+          <button id="toggleDevPanelBtn" class="mini-pill-btn hidden" type="button">🛠️ ผู้พัฒนา</button>
+          <button id="logoutBtn" class="mini-pill-btn" type="button">ออก</button>
+        </div>
+
         <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="สลับโหมดสว่าง/มืด" title="สลับธีมสว่าง/มืด">
           🌙
         </button>
@@ -96,6 +115,142 @@
       </div>
       <button id="dismissAlertBannerBtn" class="icon-btn" type="button" aria-label="ปิดการแจ้งเตือน">✕</button>
     </div>
+
+    <!-- Developer Broadcast Announcement Banner -->
+    <div id="devAnnouncementBanner" class="dev-announcement-banner hidden" role="status">
+      <div class="dev-announcement-left">
+        <span class="dev-announcement-badge">📢 ประกาศจากผู้พัฒนา</span>
+        <div>
+          <strong id="devAnnouncementTitle">ประกาศห้อง 2/10</strong>
+          <p id="devAnnouncementBody">รายละเอียดประกาศ</p>
+        </div>
+      </div>
+      <button id="dismissDevBannerBtn" class="icon-btn" type="button" aria-label="ซ่อนประกาศ">✕</button>
+    </div>
+
+    <!-- Developer / Admin Notification Control Panel (Visible only when Admin is signed in) -->
+    <section id="devAdminPanel" class="bento-panel dev-admin-panel hidden" aria-label="แผงควบคุมผู้พัฒนาและแอดมิน">
+      <div class="panel-header" style="margin-bottom:0;">
+        <div>
+          <span class="dev-panel-badge">🛠️ โหมดผู้พัฒนา &amp; แอดมิน</span>
+          <h2 class="bento-serif-title" style="margin-top:6px;">แผงกดแจ้งเตือนสำหรับผู้พัฒนา</h2>
+          <p>กดส่งการแจ้งเตือนรอบ 18:00 น. / 05:00 น. หรือส่งประกาศแจ้งเตือนถึงผู้ใช้ในหน้าเว็บได้ทันที</p>
+        </div>
+        <button id="closeDevPanelBtn" class="ghost-btn" type="button">ซ่อนแผง</button>
+      </div>
+
+      <div class="dev-panel-grid">
+        <div class="dev-box">
+          <h4>🔔 ปุ่มกดแจ้งเตือนด่วน (สำหรับผู้พัฒนา)</h4>
+          <div class="dev-quick-btns">
+            <button id="devTriggerEveningBtn" class="pill-btn pill-btn-dark" type="button">🌙 กดแจ้งเตือน 18:00 น.</button>
+            <button id="devTriggerMorningBtn" class="pill-btn" type="button">☀️ กดแจ้งเตือน 05:00 น.</button>
+            <button id="devTriggerNowBtn" class="pill-btn" type="button">⚡ แจ้งเตือนชุดวันนี้ทันที</button>
+          </div>
+
+          <form id="devCustomNotifyForm" class="modal-form" style="margin-top:6px;">
+            <div class="form-field">
+              <label for="devNotifyTitleInput">หัวข้อแจ้งเตือนผู้พัฒนา</label>
+              <input id="devNotifyTitleInput" type="text" placeholder="เช่น 📢 แจ้งเตือนด่วนห้อง 2/10" maxlength="80" />
+            </div>
+            <div class="form-field">
+              <label for="devNotifyBodyInput">ข้อความแจ้งเตือน / ประกาศ</label>
+              <input id="devNotifyBodyInput" type="text" placeholder="เช่น พรุ่งนี้งดกิจกรรมหน้าเสาธง เข้าเรียน 08:30 น." maxlength="180" />
+            </div>
+            <div class="dev-quick-btns">
+              <button id="devSendCustomNotifyBtn" class="pill-btn pill-btn-dark" type="submit">📢 กดส่งแจ้งเตือนผู้พัฒนา</button>
+              <button id="devClearBroadcastBtn" class="ghost-btn" type="button">🗑️ ล้างประกาศหน้าเว็บ</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="dev-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h4>👥 บัญชีสมาชิกในระบบ (<span id="devUsersCount">0</span>)</h4>
+            <span class="dev-user-meta" id="devNotifPermLabel">สถานะแจ้งเตือน</span>
+          </div>
+          <div id="devUsersList" class="dev-users-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE PHONE HOME SCREEN WIDGET SECTION (Right on Main Page) -->
+    <section id="homePhoneWidgetSection" class="home-widget-showcase" aria-label="วิดเจ็ตหน้าจอหลักโทรศัพท์">
+      <div class="home-widget-head">
+        <div>
+          <div class="home-widget-title-group">
+            <span class="home-widget-badge">📱 หน้าจอหลักโทรศัพท์</span>
+            <h2 class="bento-serif-title" style="font-size:1.25rem;">วิดเจ็ตชุดห้อง 2/10 พร้อมใช้งานทันที</h2>
+          </div>
+          <p id="homeWidgetGreeting">แสดงชุดวันนี้/พรุ่งนี้ และตารางเรียนบนหน้าแรกของมือถือ พร้อมปุ่มกดแจ้งเตือนและเพิ่มลงหน้าจอโฮม</p>
+        </div>
+        <div class="home-widget-controls">
+          <div class="segmented-control" role="group" aria-label="ขนาดวิดเจ็ตหน้าหลัก">
+            <button class="seg-btn home-wsize-btn" type="button" data-size="compact">2×2</button>
+            <button class="seg-btn home-wsize-btn active" type="button" data-size="medium">4×2</button>
+            <button class="seg-btn home-wsize-btn" type="button" data-size="full">4×4</button>
+          </div>
+          <div class="segmented-control" role="group" aria-label="สไตล์วิดเจ็ตหน้าหลัก">
+            <button class="seg-btn home-wtheme-btn active" type="button" data-wtheme="outfit">สีชุด</button>
+            <button class="seg-btn home-wtheme-btn" type="button" data-wtheme="dark">ดาร์ก</button>
+            <button class="seg-btn home-wtheme-btn" type="button" data-wtheme="light">สว่าง</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-widget-body">
+        <div class="phone-home-frame">
+          <div class="phone-home-statusbar">
+            <span id="homePhoneClock">18:00</span>
+            <div class="phone-home-island" aria-hidden="true"></div>
+            <span>5G • P.TECH</span>
+          </div>
+
+          <div id="homeWidgetPreviewMount" class="phone-home-mount"></div>
+
+          <div class="phone-home-dock" aria-label="ปุ่มลัดบนหน้าจอหลักโทรศัพท์">
+            <button id="homeDockNotifyBtn" type="button" class="phone-dock-btn">
+              <span class="phone-dock-icon">🔔</span>
+              <span class="phone-dock-label">กดแจ้งเตือน</span>
+            </button>
+            <button id="homeDockPinBtn" type="button" class="phone-dock-btn">
+              <span class="phone-dock-icon">📲</span>
+              <span class="phone-dock-label">ลงหน้าจอหลัก</span>
+            </button>
+            <button id="homeDockDetectBtn" type="button" class="phone-dock-btn" data-goto-tab="detector">
+              <span class="phone-dock-icon">📷</span>
+              <span class="phone-dock-label">ตรวจสีเสื้อ</span>
+            </button>
+            <button id="homeDockDevBtn" type="button" class="phone-dock-btn">
+              <span class="phone-dock-icon">🛠️</span>
+              <span class="phone-dock-label">ผู้พัฒนา</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-widget-side">
+          <div>
+            <h3>ปักหมุดวิดเจ็ตไว้บนหน้าจอหลักโทรศัพท์</h3>
+            <p>
+              ดูชุดนักศึกษา ชุดพละ หรือชุดไปรเวทได้จากหน้าจอหลักทันที
+              กดปุ่ม <strong>"📲 เพิ่มลงหน้าจอหลัก"</strong> เพื่อติดตั้งเป็นไอคอนแอปบน iPhone / Android หรือเปิดโหมดวิดเจ็ตเต็มจอได้ตลอดเวลา
+            </p>
+          </div>
+
+          <div class="home-widget-quick-grid">
+            <button id="homeWidgetNotifyBtn" class="pill-btn pill-btn-dark" type="button">🔔 กดส่งแจ้งเตือนชุด</button>
+            <button id="homeInstallWidgetBtn" class="pill-btn" type="button">📲 เพิ่มลงหน้าจอหลัก</button>
+            <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn">🪟 เปิดหน้าต่างวิดเจ็ต</a>
+            <button id="homeDevNotifyBtn" class="pill-btn" type="button">🛠️ แจ้งเตือนผู้พัฒนา</button>
+          </div>
+
+          <div class="os-steps" style="margin-top:0;">
+            <div><strong>📱 iPhone:</strong> กดปุ่ม <strong>แชร์ (⬆️)</strong> ใน Safari → เลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong></div>
+            <div><strong>🤖 Android:</strong> กดเมนู <strong>⋮</strong> ใน Chrome → เลือก <strong>"เพิ่มลงในหน้าจอหลัก"</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- SIGNATURE GIVINGLI BENTO GRID -->
     <section class="givingli-bento-grid" aria-label="ภาพรวมห้อง 2/10 แบบ Bento">
@@ -704,6 +859,113 @@
           <button class="pill-btn pill-btn-dark" type="submit">💾 บันทึกวิชาเรียน</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login & Register for Users & Admin) -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card bento-panel">
+      <div class="modal-head">
+        <h3 id="authModalTitle">บัญชีผู้ใช้งานห้อง 2/10</h3>
+        <button id="closeAuthModalBtn" class="icon-btn" type="button" aria-label="ปิดหน้าต่างบัญชี">✕</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="สลับเข้าสู่ระบบหรือสมัครสมาชิก">
+        <button id="authTabLoginBtn" class="auth-tab-btn active" type="button" data-auth-mode="login">🔐 เข้าสู่ระบบ</button>
+        <button id="authTabRegisterBtn" class="auth-tab-btn" type="button" data-auth-mode="register">✨ สมัครสมาชิก</button>
+      </div>
+
+      <form id="loginForm" class="modal-form">
+        <div class="form-field">
+          <label>ประเภทบัญชี</label>
+          <div class="segmented-control" role="group" aria-label="เลือกประเภทบัญชี">
+            <button id="loginRoleUserBtn" class="seg-btn active" type="button" data-login-role="user">👤 ผู้ใช้ทั่วไป</button>
+            <button id="loginRoleAdminBtn" class="seg-btn" type="button" data-login-role="admin">🛡️ แอดมิน / ผู้พัฒนา</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="loginUsernameInput">ชื่อผู้ใช้ (Username) *</label>
+          <input id="loginUsernameInput" type="text" autocomplete="username" placeholder="กรอกชื่อผู้ใช้" required maxlength="32" />
+        </div>
+
+        <div class="form-field">
+          <label for="loginPasswordInput">รหัสผ่าน (Password) *</label>
+          <div class="password-input-wrap">
+            <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required maxlength="64" />
+            <button id="toggleLoginPassBtn" class="password-eye-btn" type="button" aria-label="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+          </div>
+        </div>
+
+        <p id="loginFormError" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="cancelLoginBtn" class="ghost-btn" type="button">ยกเลิก</button>
+          <button class="pill-btn pill-btn-dark" type="submit">🔐 เข้าสู่ระบบ</button>
+        </div>
+      </form>
+
+      <form id="registerForm" class="modal-form hidden">
+        <div class="form-field">
+          <label for="regDisplayNameInput">ชื่อที่แสดง (ชื่อเล่น / ชื่อจริง) *</label>
+          <input id="regDisplayNameInput" type="text" placeholder="เช่น ต้นชัย 2/10" required maxlength="40" />
+        </div>
+
+        <div class="form-field">
+          <label for="regUsernameInput">ชื่อผู้ใช้ (Username) *</label>
+          <input id="regUsernameInput" type="text" autocomplete="username" placeholder="ตัวอักษรอังกฤษหรือตัวเลข 3-24 ตัว" required maxlength="24" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="regPasswordInput">รหัสผ่าน *</label>
+            <input id="regPasswordInput" type="password" autocomplete="new-password" placeholder="อย่างน้อย 4 ตัวอักษร" required maxlength="64" />
+          </div>
+          <div class="form-field">
+            <label for="regPasswordConfirmInput">ยืนยันรหัสผ่าน *</label>
+            <input id="regPasswordConfirmInput" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required maxlength="64" />
+          </div>
+        </div>
+
+        <p id="registerFormError" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="cancelRegisterBtn" class="ghost-btn" type="button">ยกเลิก</button>
+          <button class="pill-btn pill-btn-dark" type="submit">✨ สมัครสมาชิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Home Screen Install Guide Modal -->
+  <div id="installGuideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+    <div class="modal-card bento-panel">
+      <div class="modal-head">
+        <h3 id="installGuideTitle">📲 นำวิดเจ็ตลงหน้าจอหลักโทรศัพท์</h3>
+        <button id="closeInstallGuideBtn" class="icon-btn" type="button" aria-label="ปิดหน้าต่างแนะนำ">✕</button>
+      </div>
+
+      <div class="guide-steps-list">
+        <div class="guide-step-item">
+          <strong>📱 iPhone / iPad (Safari):</strong><br />
+          1) แตะปุ่ม <strong>แชร์ (⬆️)</strong> ที่แถบด้านล่างของ Safari<br />
+          2) เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong><br />
+          3) หากต้องการวิดเจ็ตขนาดใหญ่บนหน้าจอโฮม ใช้แท็บ <strong>วิดเจ็ตหน้าจอหลัก → Scriptable</strong> หรือ Photo Widget ได้เลย
+        </div>
+        <div class="guide-step-item">
+          <strong>🤖 Android (Chrome / Edge):</strong><br />
+          1) แตะปุ่มเมนู <strong>⋮</strong> มุมขวาบนของเบราว์เซอร์<br />
+          2) เลือก <strong>"เพิ่มลงในหน้าจอหลัก"</strong> หรือ <strong>"ติดตั้งแอป"</strong> เพื่อปักหมุดไอคอนและเปิดใช้งานทันที
+        </div>
+      </div>
+
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:space-between;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="guideDownloadSquareBtn" class="pill-btn" type="button">🖼️ โหลดภาพวิดเจ็ต 1:1</button>
+          <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn">🪟 เปิดโหมดวิดเจ็ต</a>
+        </div>
+        <button id="doneInstallGuideBtn" class="pill-btn pill-btn-dark" type="button">เข้าใจแล้ว</button>
+      </div>
     </div>
   </div>
 
@@ -2431,6 +2693,249 @@ Script.complete();`;
   };
 })();
 
+/* ===== auth.js ===== */
+(() => {
+  'use strict';
+
+  const AUTH_KEYS = {
+    USERS: 'room210_users_v1',
+    SESSION: 'room210_session_v1',
+    BROADCAST: 'room210_dev_broadcast_v1',
+    WIDGET_PREFS: 'room210_widget_prefs_v1'
+  };
+
+  // SHA-256 digests for admin verification (never displayed on page)
+  const ADMIN_U_DIGEST = 'e9919c0f91e673604c922f8a0f51f7e1861bcf92eb8b3b8f8cc499b5e6b5721d';
+  const ADMIN_P_DIGEST = 'ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270';
+
+  function utf8Bytes(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(String(str));
+    }
+    const out = [];
+    const s = unescape(encodeURIComponent(String(str)));
+    for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i));
+    return new Uint8Array(out);
+  }
+
+  function sha256Hex(message) {
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const bytes = utf8Bytes(message);
+    const bitLen = bytes.length * 8;
+    const padLen = ((bytes.length + 9 + 63) & ~63);
+    const buf = new Uint8Array(padLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let offset = 0; offset < padLen; offset += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(offset + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+      H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+  }
+
+  function loadUsers() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEYS.USERS);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveUsers(users) {
+    try {
+      localStorage.setItem(AUTH_KEYS.USERS, JSON.stringify(users || []));
+    } catch {}
+  }
+
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEYS.SESSION);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSession(session) {
+    try {
+      if (session) localStorage.setItem(AUTH_KEYS.SESSION, JSON.stringify(session));
+      else localStorage.removeItem(AUTH_KEYS.SESSION);
+    } catch {}
+  }
+
+  function loadBroadcast() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEYS.BROADCAST);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveBroadcast(item) {
+    try {
+      if (item) localStorage.setItem(AUTH_KEYS.BROADCAST, JSON.stringify(item));
+      else localStorage.removeItem(AUTH_KEYS.BROADCAST);
+    } catch {}
+  }
+
+  function registerUser({ displayName, username, password, confirmPassword }) {
+    const cleanName = String(displayName || '').trim();
+    const cleanUser = String(username || '').trim();
+    const pass = String(password || '');
+    const confirm = String(confirmPassword || '');
+
+    if (!cleanName) return { ok: false, error: 'กรุณากรอกชื่อที่แสดง' };
+    if (!/^[a-zA-Z0-9_.-]{3,24}$/.test(cleanUser)) {
+      return { ok: false, error: 'ชื่อผู้ใช้ต้องเป็นตัวอักษรอังกฤษ ตัวเลข หรือ _ . - ความยาว 3–24 ตัว' };
+    }
+    if (sha256Hex(cleanUser.toLowerCase()) === ADMIN_U_DIGEST) {
+      return { ok: false, error: 'ชื่อผู้ใช้นี้สงวนไว้สำหรับระบบ กรุณาเลือกชื่ออื่น' };
+    }
+    if (pass.length < 4) return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร' };
+    if (pass !== confirm) return { ok: false, error: 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน' };
+
+    const users = loadUsers();
+    const exists = users.some((u) => u.username.toLowerCase() === cleanUser.toLowerCase());
+    if (exists) return { ok: false, error: 'ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาใช้ชื่ออื่น' };
+
+    const newUser = {
+      id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      username: cleanUser,
+      displayName: cleanName,
+      passHash: sha256Hex(pass),
+      role: 'user',
+      createdAt: new Date().toISOString()
+    };
+    users.push(newUser);
+    saveUsers(users);
+
+    const session = {
+      username: newUser.username,
+      displayName: newUser.displayName,
+      role: 'user',
+      loginAt: new Date().toISOString()
+    };
+    saveSession(session);
+    return { ok: true, session };
+  }
+
+  function loginAccount({ roleMode, username, password }) {
+    const cleanUser = String(username || '').trim();
+    const pass = String(password || '');
+    if (!cleanUser || !pass) {
+      return { ok: false, error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบถ้วน' };
+    }
+
+    const uHash = sha256Hex(cleanUser);
+    const pHash = sha256Hex(pass);
+    const isValidAdmin = uHash === ADMIN_U_DIGEST && pHash === ADMIN_P_DIGEST;
+
+    if (roleMode === 'admin') {
+      if (!isValidAdmin) {
+        return { ok: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านแอดมินไม่ถูกต้อง' };
+      }
+      const adminSession = {
+        username: cleanUser,
+        displayName: 'ผู้พัฒนา / แอดมิน',
+        role: 'admin',
+        loginAt: new Date().toISOString()
+      };
+      saveSession(adminSession);
+      return { ok: true, session: adminSession };
+    }
+
+    const users = loadUsers();
+    const found = users.find(
+      (u) => u.username.toLowerCase() === cleanUser.toLowerCase() && u.passHash === pHash
+    );
+    if (found) {
+      const userSession = {
+        username: found.username,
+        displayName: found.displayName,
+        role: 'user',
+        loginAt: new Date().toISOString()
+      };
+      saveSession(userSession);
+      return { ok: true, session: userSession };
+    }
+
+    if (isValidAdmin) {
+      const adminSession = {
+        username: cleanUser,
+        displayName: 'ผู้พัฒนา / แอดมิน',
+        role: 'admin',
+        loginAt: new Date().toISOString()
+      };
+      saveSession(adminSession);
+      return { ok: true, session: adminSession };
+    }
+
+    return { ok: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+  }
+
+  function logoutAccount() {
+    saveSession(null);
+  }
+
+  function deleteUserById(userId) {
+    const next = loadUsers().filter((u) => u.id !== userId);
+    saveUsers(next);
+    return next;
+  }
+
+  window.Room210 = window.Room210 || {};
+  window.Room210.auth = {
+    AUTH_KEYS,
+    loadUsers,
+    loadSession,
+    loadBroadcast,
+    saveBroadcast,
+    registerUser,
+    loginAccount,
+    logoutAccount,
+    deleteUserById
+  };
+})();
+
 /* ===== app.js ===== */
 (() => {
   'use strict';
@@ -2503,6 +3008,35 @@ Script.complete();`;
   const urlParams = new URLSearchParams(window.location.search);
   const isStandaloneWidgetMode = urlParams.get('mode') === 'widget';
 
+  const {
+    AUTH_KEYS,
+    loadUsers,
+    loadSession,
+    loadBroadcast,
+    saveBroadcast,
+    registerUser,
+    loginAccount,
+    logoutAccount,
+    deleteUserById
+  } = window.Room210.auth;
+
+  function loadWidgetPrefs() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEYS.WIDGET_PREFS);
+      return raw ? JSON.parse(raw) : { size: 'medium', theme: 'outfit' };
+    } catch {
+      return { size: 'medium', theme: 'outfit' };
+    }
+  }
+
+  function saveWidgetPrefs(size, theme) {
+    try {
+      localStorage.setItem(AUTH_KEYS.WIDGET_PREFS, JSON.stringify({ size, theme }));
+    } catch {}
+  }
+
+  const initialWidgetPrefs = loadWidgetPrefs();
+
   const state = {
     schedule: loadSchedule(),
     outfitMap: loadOutfitMap(),
@@ -2514,10 +3048,15 @@ Script.complete();`;
     scheduleView: 'daily',
     activeTab: 'schedule',
     customizeOutfits: false,
-    widgetSize: 'medium',
-    widgetTheme: 'outfit',
+    widgetSize: initialWidgetPrefs.size || 'medium',
+    widgetTheme: initialWidgetPrefs.theme || 'outfit',
     selectedSubjectColor: 'indigo',
     deferredInstallPrompt: null,
+    session: loadSession(),
+    broadcast: loadBroadcast(),
+    devPanelVisible: loadSession()?.role === 'admin',
+    authMode: 'login',
+    loginRoleMode: 'user',
     theme: (() => {
       try {
         return localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
@@ -2605,6 +3144,11 @@ Script.complete();`;
         const ss = String(nextInfo.seconds).padStart(2, '0');
         cdEl.textContent = `แจ้งเตือนถัดไป ${nextInfo.timeLabel} น. (${nextInfo.outfit.shortName}) อีก ${hh}:${mm}:${ss}`;
       }
+    }
+
+    const phoneHomeClock = document.getElementById('homePhoneClock');
+    if (phoneHomeClock) {
+      phoneHomeClock.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
     checkScheduledAlerts(
@@ -2997,6 +3541,133 @@ Script.complete();`;
     document.getElementById('soundEnabledToggle').checked = state.settings.soundEnabled;
   }
 
+  function renderAuthAndDevUI() {
+    const authGroup = document.getElementById('authActionGroup');
+    const sessionChip = document.getElementById('userSessionChip');
+    const roleBadge = document.getElementById('sessionRoleBadge');
+    const nameLabel = document.getElementById('sessionUsernameLabel');
+    const toggleDevBtn = document.getElementById('toggleDevPanelBtn');
+    const devPanel = document.getElementById('devAdminPanel');
+    const greetingEl = document.getElementById('homeWidgetGreeting');
+
+    const isLoggedIn = !!state.session;
+    const isAdmin = state.session?.role === 'admin';
+
+    if (authGroup) authGroup.classList.toggle('hidden', isLoggedIn);
+    if (sessionChip) sessionChip.classList.toggle('hidden', !isLoggedIn);
+
+    if (isLoggedIn) {
+      if (roleBadge) {
+        roleBadge.textContent = isAdmin ? '🛡️ แอดมิน' : '👤 สมาชิก';
+        roleBadge.classList.toggle('is-admin', isAdmin);
+      }
+      if (nameLabel) {
+        nameLabel.textContent = state.session.displayName || state.session.username;
+      }
+      if (toggleDevBtn) {
+        toggleDevBtn.classList.toggle('hidden', !isAdmin);
+      }
+      if (greetingEl) {
+        greetingEl.textContent = `สวัสดี ${state.session.displayName} • แสดงชุดวันนี้/พรุ่งนี้และตารางเรียนบนหน้าแรกของมือถือทันที`;
+      }
+    } else if (greetingEl) {
+      greetingEl.textContent = 'แสดงชุดวันนี้/พรุ่งนี้ และตารางเรียนบนหน้าแรกของมือถือ พร้อมปุ่มกดแจ้งเตือนและเพิ่มลงหน้าจอโฮม';
+    }
+
+    if (devPanel) {
+      devPanel.classList.toggle('hidden', !(isAdmin && state.devPanelVisible));
+    }
+
+    if (isAdmin) {
+      const users = loadUsers();
+      const countEl = document.getElementById('devUsersCount');
+      const listEl = document.getElementById('devUsersList');
+      const permLabel = document.getElementById('devNotifPermLabel');
+      if (countEl) countEl.textContent = String(users.length);
+      if (permLabel) permLabel.textContent = `สิทธิ์เบราว์เซอร์: ${getNotificationPermissionState()}`;
+      if (listEl) {
+        if (users.length === 0) {
+          listEl.innerHTML = '<div class="dev-user-row"><span>ยังไม่มีสมาชิกสมัครเพิ่มเติม</span></div>';
+        } else {
+          listEl.innerHTML = users
+            .map(
+              (u) => `
+              <div class="dev-user-row">
+                <div>
+                  <strong>${escapeHtml(u.displayName)}</strong>
+                  <div class="dev-user-meta">@${escapeHtml(u.username)} • สมาชิก</div>
+                </div>
+                <button type="button" class="ghost-btn danger-text" data-del-user="${escapeHtml(u.id)}">ลบ</button>
+              </div>
+            `
+            )
+            .join('');
+          listEl.querySelectorAll('[data-del-user]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const uid = btn.getAttribute('data-del-user');
+              deleteUserById(uid);
+              renderAuthAndDevUI();
+              showToast('ลบบัญชีสมาชิกออกจากระบบแล้ว');
+            });
+          });
+        }
+      }
+    }
+
+    const broadcastBanner = document.getElementById('devAnnouncementBanner');
+    if (broadcastBanner) {
+      if (state.broadcast && (state.broadcast.title || state.broadcast.body)) {
+        document.getElementById('devAnnouncementTitle').textContent = state.broadcast.title || 'ประกาศจากผู้พัฒนา';
+        document.getElementById('devAnnouncementBody').textContent = state.broadcast.body || '';
+        broadcastBanner.classList.remove('hidden');
+      } else {
+        broadcastBanner.classList.add('hidden');
+      }
+    }
+  }
+
+  function openAuthModal(mode = 'login', roleMode = 'user') {
+    const modal = document.getElementById('authModal');
+    if (!modal) return;
+    state.authMode = mode === 'register' ? 'register' : 'login';
+    state.loginRoleMode = roleMode === 'admin' ? 'admin' : 'user';
+    syncAuthModalTabs();
+    document.getElementById('loginFormError')?.classList.add('hidden');
+    document.getElementById('registerFormError')?.classList.add('hidden');
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+      const targetInput =
+        state.authMode === 'register'
+          ? document.getElementById('regDisplayNameInput')
+          : document.getElementById('loginUsernameInput');
+      targetInput?.focus();
+    }, 40);
+  }
+
+  function closeAuthModal() {
+    document.getElementById('authModal')?.classList.add('hidden');
+  }
+
+  function syncAuthModalTabs() {
+    const isLogin = state.authMode === 'login';
+    document.getElementById('authTabLoginBtn')?.classList.toggle('active', isLogin);
+    document.getElementById('authTabRegisterBtn')?.classList.toggle('active', !isLogin);
+    document.getElementById('loginForm')?.classList.toggle('hidden', !isLogin);
+    document.getElementById('registerForm')?.classList.toggle('hidden', isLogin);
+
+    const isAdminMode = state.loginRoleMode === 'admin';
+    document.getElementById('loginRoleUserBtn')?.classList.toggle('active', !isAdminMode);
+    document.getElementById('loginRoleAdminBtn')?.classList.toggle('active', isAdminMode);
+  }
+
+  function openInstallGuideModal() {
+    document.getElementById('installGuideModal')?.classList.remove('hidden');
+  }
+
+  function closeInstallGuideModal() {
+    document.getElementById('installGuideModal')?.classList.add('hidden');
+  }
+
   function renderWidgetStudio() {
     const now = new Date();
     const html = renderWidgetCardHTML({
@@ -3008,6 +3679,9 @@ Script.complete();`;
       now
     });
 
+    const homeMount = document.getElementById('homeWidgetPreviewMount');
+    if (homeMount) homeMount.innerHTML = html;
+
     const mount = document.getElementById('widgetPreviewMount');
     if (mount) mount.innerHTML = html;
 
@@ -3015,6 +3689,15 @@ Script.complete();`;
     if (standaloneMount && isStandaloneWidgetMode) {
       standaloneMount.innerHTML = html;
     }
+
+    document.querySelectorAll('.home-wsize-btn, .widget-size-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-size') === state.widgetSize);
+    });
+    document.querySelectorAll('.home-wtheme-btn, .widget-theme-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-wtheme') === state.widgetTheme);
+    });
+    const standaloneSel = document.getElementById('standaloneWidgetSize');
+    if (standaloneSel) standaloneSel.value = state.widgetSize;
 
     const codePreview = document.getElementById('scriptableCodePreview');
     if (codePreview && !codePreview.classList.contains('hidden')) {
@@ -3108,6 +3791,7 @@ Script.complete();`;
       renderWidgetStudio();
       return;
     }
+    renderAuthAndDevUI();
     renderHero();
     renderWeeklyStrip();
     renderScheduleSection();
@@ -3301,6 +3985,7 @@ Script.complete();`;
 
     document.getElementById('standaloneWidgetSize')?.addEventListener('change', (e) => {
       state.widgetSize = e.target.value;
+      saveWidgetPrefs(state.widgetSize, state.widgetTheme);
       renderWidgetStudio();
     });
 
@@ -3362,7 +4047,11 @@ Script.complete();`;
       if (e.target.id === 'classModal') closeClassModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeClassModal();
+      if (e.key === 'Escape') {
+        closeClassModal();
+        closeAuthModal();
+        closeInstallGuideModal();
+      }
     });
 
     document.getElementById('classForm')?.addEventListener('submit', (e) => {
@@ -3541,27 +4230,225 @@ Script.complete();`;
     document.getElementById('testEveningAlertQuickBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
     document.getElementById('testMorningBtn')?.addEventListener('click', () => triggerTestAlert('morning'));
 
+    // Quick Notification triggers on Phone Home Screen Widget & Standalone Widget
+    const triggerSmartOutfitAlert = () => {
+      const slot = new Date().getHours() >= 17 ? 'evening' : 'morning';
+      return triggerTestAlert(slot);
+    };
+    document.getElementById('homeWidgetNotifyBtn')?.addEventListener('click', triggerSmartOutfitAlert);
+    document.getElementById('homeDockNotifyBtn')?.addEventListener('click', triggerSmartOutfitAlert);
+    document.getElementById('standaloneNotifyBtn')?.addEventListener('click', async () => {
+      const slot = new Date().getHours() >= 17 ? 'evening' : 'morning';
+      const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
+      if (getNotificationPermissionState() === 'default') {
+        await requestNotificationPermission();
+      }
+      await dispatchNotification(payload, state.settings, null);
+      showToast(`${payload.title} — ${payload.body}`);
+    });
+
+    // Home Phone Widget size & theme sync
+    document.querySelectorAll('.home-wsize-btn, .widget-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.widgetSize = btn.getAttribute('data-size') || 'medium';
+        saveWidgetPrefs(state.widgetSize, state.widgetTheme);
+        renderWidgetStudio();
+      });
+    });
+
+    document.querySelectorAll('.home-wtheme-btn, .widget-theme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.widgetTheme = btn.getAttribute('data-wtheme') || 'outfit';
+        saveWidgetPrefs(state.widgetSize, state.widgetTheme);
+        renderWidgetStudio();
+      });
+    });
+
+    // Auth Modal & Topbar Auth Events
+    document.getElementById('openLoginBtn')?.addEventListener('click', () => openAuthModal('login', 'user'));
+    document.getElementById('openRegisterBtn')?.addEventListener('click', () => openAuthModal('register', 'user'));
+    document.getElementById('closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
+    document.getElementById('cancelLoginBtn')?.addEventListener('click', closeAuthModal);
+    document.getElementById('cancelRegisterBtn')?.addEventListener('click', closeAuthModal);
+    document.getElementById('authModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'authModal') closeAuthModal();
+    });
+
+    document.querySelectorAll('[data-auth-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.authMode = btn.getAttribute('data-auth-mode');
+        syncAuthModalTabs();
+      });
+    });
+
+    document.querySelectorAll('[data-login-role]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.loginRoleMode = btn.getAttribute('data-login-role');
+        syncAuthModalTabs();
+      });
+    });
+
+    document.getElementById('toggleLoginPassBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('loginPasswordInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginFormError');
+      errEl?.classList.add('hidden');
+      const username = document.getElementById('loginUsernameInput').value;
+      const password = document.getElementById('loginPasswordInput').value;
+      const res = loginAccount({ roleMode: state.loginRoleMode, username, password });
+      if (!res.ok) {
+        if (errEl) {
+          errEl.textContent = res.error;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      state.session = res.session;
+      state.devPanelVisible = res.session.role === 'admin';
+      document.getElementById('loginPasswordInput').value = '';
+      closeAuthModal();
+      renderAuthAndDevUI();
+      showToast(
+        res.session.role === 'admin'
+          ? 'เข้าสู่ระบบแอดมิน / ผู้พัฒนาสำเร็จ'
+          : `ยินดีต้อนรับคุณ ${res.session.displayName}`
+      );
+    });
+
+    document.getElementById('registerForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('registerFormError');
+      errEl?.classList.add('hidden');
+      const res = registerUser({
+        displayName: document.getElementById('regDisplayNameInput').value,
+        username: document.getElementById('regUsernameInput').value,
+        password: document.getElementById('regPasswordInput').value,
+        confirmPassword: document.getElementById('regPasswordConfirmInput').value
+      });
+      if (!res.ok) {
+        if (errEl) {
+          errEl.textContent = res.error;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      state.session = res.session;
+      state.devPanelVisible = false;
+      document.getElementById('registerForm').reset();
+      closeAuthModal();
+      renderAuthAndDevUI();
+      showToast(`สมัครสมาชิกและเข้าสู่ระบบสำเร็จ! ยินดีต้อนรับ ${res.session.displayName}`);
+    });
+
+    document.getElementById('logoutBtn')?.addEventListener('click', () => {
+      logoutAccount();
+      state.session = null;
+      state.devPanelVisible = false;
+      renderAuthAndDevUI();
+      showToast('ออกจากระบบเรียบร้อยแล้ว');
+    });
+
+    // Developer / Admin Notification Controls
+    const openOrFocusDevPanel = () => {
+      if (state.session?.role === 'admin') {
+        state.devPanelVisible = true;
+        renderAuthAndDevUI();
+        document.getElementById('devAdminPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        openAuthModal('login', 'admin');
+        showToast('กรุณาเข้าสู่ระบบบัญชีผู้พัฒนา / แอดมิน');
+      }
+    };
+
+    document.getElementById('homeDevNotifyBtn')?.addEventListener('click', openOrFocusDevPanel);
+    document.getElementById('homeDockDevBtn')?.addEventListener('click', openOrFocusDevPanel);
+    document.getElementById('toggleDevPanelBtn')?.addEventListener('click', () => {
+      state.devPanelVisible = !state.devPanelVisible;
+      renderAuthAndDevUI();
+      if (state.devPanelVisible) {
+        document.getElementById('devAdminPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    document.getElementById('closeDevPanelBtn')?.addEventListener('click', () => {
+      state.devPanelVisible = false;
+      renderAuthAndDevUI();
+    });
+
+    document.getElementById('devTriggerEveningBtn')?.addEventListener('click', () => {
+      if (state.session?.role !== 'admin') return;
+      triggerTestAlert('evening');
+    });
+    document.getElementById('devTriggerMorningBtn')?.addEventListener('click', () => {
+      if (state.session?.role !== 'admin') return;
+      triggerTestAlert('morning');
+    });
+    document.getElementById('devTriggerNowBtn')?.addEventListener('click', () => {
+      if (state.session?.role !== 'admin') return;
+      triggerSmartOutfitAlert();
+    });
+
+    document.getElementById('devCustomNotifyForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.session?.role !== 'admin') return;
+      const title = document.getElementById('devNotifyTitleInput').value.trim() || '📢 แจ้งเตือนจากผู้พัฒนา (ห้อง 2/10)';
+      const body = document.getElementById('devNotifyBodyInput').value.trim() || 'ตรวจสอบชุดแต่งกายและตารางเรียนล่าสุดได้ที่หน้าหลัก';
+      const payload = {
+        title,
+        body,
+        tag: `room210-dev-${Date.now()}`,
+        targetOutfit: { emoji: '📢' }
+      };
+      state.broadcast = { title, body, sentAt: new Date().toISOString() };
+      saveBroadcast(state.broadcast);
+      renderAuthAndDevUI();
+      showInAppAlertBanner(payload);
+      if (getNotificationPermissionState() === 'default') {
+        await requestNotificationPermission();
+      }
+      await dispatchNotification(payload, state.settings, null);
+      showToast('ส่งแจ้งเตือนและปักหมุดประกาศผู้พัฒนาแล้ว!');
+    });
+
+    document.getElementById('devClearBroadcastBtn')?.addEventListener('click', () => {
+      if (state.session?.role !== 'admin') return;
+      state.broadcast = null;
+      saveBroadcast(null);
+      renderAuthAndDevUI();
+      showToast('ล้างประกาศผู้พัฒนาแล้ว');
+    });
+
+    document.getElementById('dismissDevBannerBtn')?.addEventListener('click', () => {
+      document.getElementById('devAnnouncementBanner')?.classList.add('hidden');
+    });
+
+    // Install Guide Modal & Pin-to-Home-Screen actions
+    const triggerHomePinFlow = () => {
+      if (state.deferredInstallPrompt) {
+        triggerInstallPrompt();
+      } else {
+        openInstallGuideModal();
+      }
+    };
+    document.getElementById('homeInstallWidgetBtn')?.addEventListener('click', triggerHomePinFlow);
+    document.getElementById('homeDockPinBtn')?.addEventListener('click', triggerHomePinFlow);
+    document.getElementById('closeInstallGuideBtn')?.addEventListener('click', closeInstallGuideModal);
+    document.getElementById('doneInstallGuideBtn')?.addEventListener('click', closeInstallGuideModal);
+    document.getElementById('installGuideModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'installGuideModal') closeInstallGuideModal();
+    });
+    document.getElementById('guideDownloadSquareBtn')?.addEventListener('click', () => {
+      exportWidgetCardPNG(state.schedule, state.outfitMap, state.settings, 'square');
+      showToast('ดาวน์โหลดภาพ Photo Widget (1:1) แล้ว!');
+    });
+
     document.getElementById('downloadIcsBtn')?.addEventListener('click', () => {
       downloadCalendarICS(state.schedule, state.outfitMap, state.settings);
       showToast('ดาวน์โหลดไฟล์ปฏิทินแจ้งเตือน (.ics) แล้ว! เปิดไฟล์เพื่อเพิ่มลงแอปปฏิทินได้เลย');
-    });
-
-    document.querySelectorAll('.widget-size-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.widget-size-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.widgetSize = btn.getAttribute('data-size');
-        renderWidgetStudio();
-      });
-    });
-
-    document.querySelectorAll('.widget-theme-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.widget-theme-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.widgetTheme = btn.getAttribute('data-wtheme');
-        renderWidgetStudio();
-      });
     });
 
     document.getElementById('copyWidgetUrlBtn')?.addEventListener('click', async () => {
