@@ -2802,6 +2802,21 @@ select {
   line-height: 1.5;
 }
 
+.is-locked-btn {
+  opacity: 0.72;
+  border-style: dashed !important;
+}
+
+.dev-only-banner-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tile-lavender) 28%, var(--bg-subtle));
+  color: var(--text-secondary);
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
 @media (max-width: 980px) {
   .home-widget-body,
   .dev-panel-grid {

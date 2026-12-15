@@ -142,7 +142,9 @@
       <div class="dev-panel-grid">
         <div class="dev-box">
           <h4>🔔 ปุ่มกดแจ้งเตือนด่วน (สำหรับผู้พัฒนา)</h4>
+          <div class="permission-status-bar" id="devDeviceNotifyStatus" style="margin-bottom:4px;">กำลังตรวจสอบสิทธิ์แจ้งเตือนลงเครื่อง...</div>
           <div class="dev-quick-btns">
+            <button id="devEnableDevicePushBtn" class="pill-btn hidden" type="button">📲 เปิดสิทธิ์แจ้งเตือนลงเครื่องมือถือ</button>
             <button id="devTriggerEveningBtn" class="pill-btn pill-btn-dark" type="button">🌙 กดแจ้งเตือน 18:00 น.</button>
             <button id="devTriggerMorningBtn" class="pill-btn" type="button">☀️ กดแจ้งเตือน 05:00 น.</button>
             <button id="devTriggerNowBtn" class="pill-btn" type="button">⚡ แจ้งเตือนชุดวันนี้ทันที</button>
@@ -592,6 +594,17 @@
     <!-- TAB 3: Notification Center (18:00 & 05:00) -->
     <section id="tab-alerts" class="tab-panel">
       <div class="alerts-layout">
+        <div id="alertsAuthGate" class="bento-panel empty-state">
+          <div style="font-size:2.2rem;">🔒</div>
+          <h4>กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนใช้งานฟีเจอร์แจ้งเตือน</h4>
+          <p>เข้าสู่ระบบเพื่อตั้งค่ารอบแจ้งเตือน 18:00 น. / 05:00 น. และดาวน์โหลดปฏิทินมือถือ (ส่วนการกดส่งแจ้งเตือนใช้ได้เฉพาะผู้พัฒนา)</p>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button id="alertsGateLoginBtn" class="pill-btn pill-btn-dark" type="button">🔐 เข้าสู่ระบบ</button>
+            <button id="alertsGateRegisterBtn" class="pill-btn" type="button">✨ สมัครสมาชิก</button>
+          </div>
+        </div>
+
+        <div id="alertsAuthenticatedContent" class="alerts-layout hidden">
         <div class="bento-panel">
           <div class="panel-header">
             <div>
@@ -604,6 +617,9 @@
           </div>
 
           <div class="permission-status-bar" id="permissionStatusBar"></div>
+          <div id="alertsDevOnlyNotice" class="dev-only-banner-note hidden">
+            🛡️ คุณเข้าสู่ระบบในฐานะสมาชิกแล้ว — สามารถตั้งค่าเวลาเตือนและดาวน์โหลดไฟล์ <code>.ics</code> ได้ ส่วนปุ่มกดส่งแจ้งเตือนสามารถใช้ได้เฉพาะผู้พัฒนาเท่านั้น
+          </div>
 
           <div class="alert-cards-grid">
             <div class="alert-config-card alert-tint-pink">
@@ -670,6 +686,7 @@
               ⬇ ดาวน์โหลดการแจ้งเตือนลงปฏิทิน (.ics)
             </button>
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -1705,37 +1722,120 @@
     };
   }
 
+  function getDeviceNotificationGuidance() {
+    const isFile = window.location.protocol === 'file:';
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const perm = getNotificationPermissionState();
+
+    if (isFile) {
+      return {
+        canPush: false,
+        state: 'file',
+        text: 'ℹ️ เปิดแบบไฟล์ (file://) — การแจ้งเตือนลงแถบมือถือต้องเปิดผ่าน HTTPS (เช่น GitHub Pages) หรือ localhost'
+      };
+    }
+    if (isIOS && !isStandalone && perm === 'unsupported') {
+      return {
+        canPush: false,
+        state: 'ios-web',
+        text: '📱 บน iPhone ต้องกด แชร์ (⬆️) → "เพิ่มไปยังหน้าจอโฮม" แล้วเปิดจากไอคอนแอปจึงจะเด้งแจ้งเตือนลงเครื่องได้'
+      };
+    }
+    if (perm === 'unsupported') {
+      return {
+        canPush: false,
+        state: 'unsupported',
+        text: '⚠️ เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนลงแถบระบบ'
+      };
+    }
+    if (perm === 'denied') {
+      return {
+        canPush: false,
+        state: 'denied',
+        text: '⚠️ เบราว์เซอร์บล็อกสิทธิ์แจ้งเตือนอยู่ — กดไอคอนตั้งค่าข้างแถบ URL เพื่ออนุญาตการแจ้งเตือน'
+      };
+    }
+    if (perm === 'default') {
+      return {
+        canPush: false,
+        state: 'default',
+        text: '🔔 ยังไม่ได้กดอนุญาตแจ้งเตือนลงเครื่องมือถือ — กดปุ่ม "เปิดสิทธิ์แจ้งเตือนลงเครื่อง" หรือกดส่งแจ้งเตือนได้เลย'
+      };
+    }
+    return {
+      canPush: true,
+      state: 'granted',
+      text: '✅ พร้อมเด้งแจ้งเตือนลงแถบแจ้งเตือน & หน้าจอล็อกมือถือทันทีเมื่อกดส่ง'
+    };
+  }
+
   async function dispatchNotification(payload, settings, onInAppBanner) {
     if (settings?.soundEnabled) {
       playAlertChime();
+    }
+
+    if (typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate([220, 80, 220]); } catch {}
     }
 
     if (typeof onInAppBanner === 'function') {
       onInAppBanner(payload);
     }
 
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
-      return { delivered: false, reason: 'permission-not-granted' };
+    if (window.location.protocol === 'file:') {
+      return { delivered: false, reason: 'file-protocol' };
     }
 
+    if (typeof Notification === 'undefined') {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      return { delivered: false, reason: isIOS ? 'ios-needs-homescreen' : 'unsupported' };
+    }
+
+    if (Notification.permission !== 'granted') {
+      return { delivered: false, reason: Notification.permission === 'denied' ? 'denied' : 'permission-not-granted' };
+    }
+
+    const uniqueTag = `${payload.tag || 'room210-notify'}-${Date.now()}`;
     const options = {
       body: payload.body,
       icon: './icon-192.png',
       badge: './icon-192.png',
-      tag: payload.tag,
+      tag: uniqueTag,
       renotify: true,
-      vibrate: [180, 80, 180],
+      requireInteraction: false,
+      silent: false,
+      timestamp: Date.now(),
+      vibrate: [220, 90, 220, 90, 260],
       data: { url: './index.html' }
     };
 
     try {
       if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && reg.showNotification) {
+        let reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+          try {
+            reg = await navigator.serviceWorker.register('./sw.js');
+          } catch {}
+        }
+        if (reg && !reg.active) {
+          try {
+            reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise((resolve) => setTimeout(() => resolve(reg), 1200))
+            ]);
+          } catch {}
+        }
+        if (reg && typeof reg.showNotification === 'function') {
           await reg.showNotification(payload.title, options);
           return { delivered: true, via: 'service-worker' };
         }
+        if (reg && reg.active && typeof reg.active.postMessage === 'function') {
+          reg.active.postMessage({ type: 'SHOW_NOTIFICATION', title: payload.title, options });
+          return { delivered: true, via: 'service-worker-msg' };
+        }
       }
+
       new Notification(payload.title, options);
       return { delivered: true, via: 'window' };
     } catch (err) {
@@ -1984,6 +2084,7 @@
   window.Room210 = window.Room210 || {};
   window.Room210.notifications = {
     getNotificationPermissionState,
+    getDeviceNotificationGuidance,
     requestNotificationPermission,
     playAlertChime,
     buildNotificationPayload,
@@ -2976,6 +3077,7 @@ Script.complete();`;
 
   const {
     getNotificationPermissionState,
+    getDeviceNotificationGuidance,
     requestNotificationPermission,
     buildNotificationPayload,
     dispatchNotification,
@@ -3151,11 +3253,13 @@ Script.complete();`;
       phoneHomeClock.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
-    checkScheduledAlerts(
-      now,
-      () => ({ settings: state.settings, schedule: state.schedule, outfitMap: state.outfitMap }),
-      showInAppAlertBanner
-    );
+    if (state.session) {
+      checkScheduledAlerts(
+        now,
+        () => ({ settings: state.settings, schedule: state.schedule, outfitMap: state.outfitMap }),
+        showInAppAlertBanner
+      );
+    }
   }
 
   function renderHero() {
@@ -3506,10 +3610,21 @@ Script.complete();`;
   }
 
   function renderAlertsSection() {
+    const isLoggedIn = !!state.session;
+    const isAdmin = state.session?.role === 'admin';
+    document.getElementById('alertsAuthGate')?.classList.toggle('hidden', isLoggedIn);
+    document.getElementById('alertsAuthenticatedContent')?.classList.toggle('hidden', !isLoggedIn);
+    document.getElementById('alertsDevOnlyNotice')?.classList.toggle('hidden', !isLoggedIn || isAdmin);
+
     const perm = getNotificationPermissionState();
     const statusBadge = document.getElementById('notifStatusBadge');
     const statusBar = document.getElementById('permissionStatusBar');
     const reqBtn = document.getElementById('requestPermissionBtn');
+
+    if (!isLoggedIn) {
+      if (statusBadge) statusBadge.textContent = '🔒 แจ้งเตือน';
+      return;
+    }
 
     if (window.location.protocol === 'file:') {
       statusBadge.textContent = 'โหมดไฟล์ออฟไลน์';
@@ -3578,13 +3693,54 @@ Script.complete();`;
       devPanel.classList.toggle('hidden', !(isAdmin && state.devPanelVisible));
     }
 
+    // Update notification trigger buttons for Logged-out / Normal User / Developer (Admin)
+    const homeNotifyBtn = document.getElementById('homeWidgetNotifyBtn');
+    const homeDockNotifyLabel = document.querySelector('#homeDockNotifyBtn .phone-dock-label');
+    const quickEveningBtn = document.getElementById('testEveningAlertQuickBtn');
+    const testEveningBtn = document.getElementById('testEveningBtn');
+    const testMorningBtn = document.getElementById('testMorningBtn');
+    const standaloneNotifyBtn = document.getElementById('standaloneNotifyBtn');
+
+    [homeNotifyBtn, quickEveningBtn, testEveningBtn, testMorningBtn, standaloneNotifyBtn].forEach((btn) => {
+      if (btn) btn.classList.toggle('is-locked-btn', !isAdmin);
+    });
+
+    if (isAdmin) {
+      if (homeNotifyBtn) homeNotifyBtn.textContent = '🔔 กดส่งแจ้งเตือนชุด';
+      if (homeDockNotifyLabel) homeDockNotifyLabel.textContent = 'กดแจ้งเตือน';
+      if (quickEveningBtn) quickEveningBtn.textContent = '🔔 ทดสอบเตือน 18:00 น.';
+      if (testEveningBtn) testEveningBtn.textContent = 'ทดสอบรอบเย็น';
+      if (testMorningBtn) testMorningBtn.textContent = 'ทดสอบรอบเช้า';
+      if (standaloneNotifyBtn) standaloneNotifyBtn.textContent = '🔔 ส่งแจ้งเตือน';
+    } else if (isLoggedIn) {
+      if (homeNotifyBtn) homeNotifyBtn.textContent = '🔒 ส่งแจ้งเตือน (เฉพาะผู้พัฒนา)';
+      if (homeDockNotifyLabel) homeDockNotifyLabel.textContent = 'เฉพาะผู้พัฒนา';
+      if (quickEveningBtn) quickEveningBtn.textContent = '🔒 เตือน 18:00 (เฉพาะผู้พัฒนา)';
+      if (testEveningBtn) testEveningBtn.textContent = '🔒 เฉพาะผู้พัฒนา';
+      if (testMorningBtn) testMorningBtn.textContent = '🔒 เฉพาะผู้พัฒนา';
+      if (standaloneNotifyBtn) standaloneNotifyBtn.textContent = '🔒 เฉพาะผู้พัฒนา';
+    } else {
+      if (homeNotifyBtn) homeNotifyBtn.textContent = '🔒 เข้าสู่ระบบเพื่อใช้แจ้งเตือน';
+      if (homeDockNotifyLabel) homeDockNotifyLabel.textContent = 'เข้าสู่ระบบ';
+      if (quickEveningBtn) quickEveningBtn.textContent = '🔒 ล็อกอินเพื่อใช้แจ้งเตือน';
+      if (testEveningBtn) testEveningBtn.textContent = '🔒 เฉพาะผู้พัฒนา';
+      if (testMorningBtn) testMorningBtn.textContent = '🔒 เฉพาะผู้พัฒนา';
+      if (standaloneNotifyBtn) standaloneNotifyBtn.textContent = '🔒 เข้าสู่ระบบผู้พัฒนา';
+    }
+
     if (isAdmin) {
       const users = loadUsers();
       const countEl = document.getElementById('devUsersCount');
       const listEl = document.getElementById('devUsersList');
       const permLabel = document.getElementById('devNotifPermLabel');
+      const devStatusEl = document.getElementById('devDeviceNotifyStatus');
+      const devEnableBtn = document.getElementById('devEnableDevicePushBtn');
+      const guidance = getDeviceNotificationGuidance();
+
       if (countEl) countEl.textContent = String(users.length);
       if (permLabel) permLabel.textContent = `สิทธิ์เบราว์เซอร์: ${getNotificationPermissionState()}`;
+      if (devStatusEl) devStatusEl.textContent = guidance.text;
+      if (devEnableBtn) devEnableBtn.classList.toggle('hidden', guidance.state !== 'default');
       if (listEl) {
         if (users.length === 0) {
           listEl.innerHTML = '<div class="dev-user-row"><span>ยังไม่มีสมาชิกสมัครเพิ่มเติม</span></div>';
@@ -3787,11 +3943,11 @@ Script.complete();`;
   }
 
   function renderAll() {
+    renderAuthAndDevUI();
     if (isStandaloneWidgetMode) {
       renderWidgetStudio();
       return;
     }
-    renderAuthAndDevUI();
     renderHero();
     renderWeeklyStrip();
     renderScheduleSection();
@@ -4211,26 +4367,68 @@ Script.complete();`;
     bindSetting('includeWeekendToggle', 'includeWeekendAlerts', 'checked');
     bindSetting('soundEnabledToggle', 'soundEnabled', 'checked');
 
+    const requireDeveloperForSend = () => {
+      if (!state.session) {
+        if (!isStandaloneWidgetMode) {
+          openAuthModal('login', 'admin');
+        }
+        showToast('กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อน (การส่งแจ้งเตือนใช้ได้เฉพาะผู้พัฒนา)');
+        return false;
+      }
+      if (state.session.role !== 'admin') {
+        showToast('การส่งแจ้งเตือนสามารถใช้ได้เฉพาะผู้พัฒนา (แอดมิน) เท่านั้น');
+        return false;
+      }
+      return true;
+    };
+
+    const explainNotificationOutcome = (result, fallbackSuccessText) => {
+      if (result.delivered) {
+        showToast(`📲 เด้งแจ้งเตือนลงเครื่องมือถือแล้ว! (${fallbackSuccessText})`);
+        return;
+      }
+      if (result.reason === 'file-protocol') {
+        showToast('แสดงเตือนในเว็บแล้ว (จะเด้งลงเครื่องมือถือจริงเมื่อเปิดผ่าน HTTPS / GitHub Pages)');
+      } else if (result.reason === 'ios-needs-homescreen') {
+        showToast('บน iPhone ต้องกด แชร์ ⬆️ → เพิ่มไปยังหน้าจอโฮม ก่อนจึงจะเด้งลงเครื่องได้');
+      } else if (result.reason === 'denied') {
+        showToast('สิทธิ์แจ้งเตือนถูกบล็อกอยู่ กรุณาเปิดอนุญาตการแจ้งเตือนในการตั้งค่าเบราว์เซอร์');
+      } else {
+        showToast('แสดงเตือนในเว็บแล้ว — กรุณากด "อนุญาตแจ้งเตือน" เพื่อรับเตือนบนมือถือ');
+      }
+    };
+
+    const broadcastToOpenDeviceTabs = (payload) => {
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('room210_notify_channel');
+          ch.postMessage({ type: 'DEV_PUSH', payload });
+          ch.close();
+        }
+        localStorage.setItem('room210_dev_push_event_v1', JSON.stringify({ payload, ts: Date.now() }));
+      } catch {}
+    };
+
     const triggerTestAlert = async (slot) => {
+      if (!requireDeveloperForSend()) return;
+      const permPromise = getNotificationPermissionState() === 'default'
+        ? requestNotificationPermission()
+        : Promise.resolve(getNotificationPermissionState());
       const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
       showInAppAlertBanner(payload);
-      if (getNotificationPermissionState() === 'default') {
-        await requestNotificationPermission();
-        renderAlertsSection();
-      }
+      broadcastToOpenDeviceTabs(payload);
+      await permPromise;
+      renderAlertsSection();
+      renderAuthAndDevUI();
       const result = await dispatchNotification(payload, state.settings, null);
-      if (result.delivered) {
-        showToast(`ส่งการแจ้งเตือนรอบ${slot === 'evening' ? 'เย็น 18:00' : 'เช้า 05:00'} แล้ว`);
-      } else {
-        showToast(`แสดงแจ้งเตือนบนหน้าเว็บแล้ว (${slot === 'evening' ? 'รอบเย็น 18:00' : 'รอบเช้า 05:00'})`);
-      }
+      explainNotificationOutcome(result, slot === 'evening' ? 'รอบเย็น 18:00' : 'รอบเช้า 05:00');
     };
 
     document.getElementById('testEveningBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
     document.getElementById('testEveningAlertQuickBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
     document.getElementById('testMorningBtn')?.addEventListener('click', () => triggerTestAlert('morning'));
 
-    // Quick Notification triggers on Phone Home Screen Widget & Standalone Widget
+    // Quick Notification triggers on Phone Home Screen Widget & Standalone Widget (Developer only)
     const triggerSmartOutfitAlert = () => {
       const slot = new Date().getHours() >= 17 ? 'evening' : 'morning';
       return triggerTestAlert(slot);
@@ -4238,14 +4436,23 @@ Script.complete();`;
     document.getElementById('homeWidgetNotifyBtn')?.addEventListener('click', triggerSmartOutfitAlert);
     document.getElementById('homeDockNotifyBtn')?.addEventListener('click', triggerSmartOutfitAlert);
     document.getElementById('standaloneNotifyBtn')?.addEventListener('click', async () => {
+      if (!requireDeveloperForSend()) return;
+      const permPromise = getNotificationPermissionState() === 'default'
+        ? requestNotificationPermission()
+        : Promise.resolve(getNotificationPermissionState());
       const slot = new Date().getHours() >= 17 ? 'evening' : 'morning';
       const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
-      if (getNotificationPermissionState() === 'default') {
-        await requestNotificationPermission();
+      await permPromise;
+      const result = await dispatchNotification(payload, state.settings, null);
+      if (result.delivered) {
+        showToast(`📲 เด้งแจ้งเตือนลงเครื่องแล้ว: ${payload.title}`);
+      } else {
+        explainNotificationOutcome(result, payload.title);
       }
-      await dispatchNotification(payload, state.settings, null);
-      showToast(`${payload.title} — ${payload.body}`);
     });
+
+    document.getElementById('alertsGateLoginBtn')?.addEventListener('click', () => openAuthModal('login', 'user'));
+    document.getElementById('alertsGateRegisterBtn')?.addEventListener('click', () => openAuthModal('register', 'user'));
 
     // Home Phone Widget size & theme sync
     document.querySelectorAll('.home-wsize-btn, .widget-size-btn').forEach((btn) => {
@@ -4312,7 +4519,7 @@ Script.complete();`;
       state.devPanelVisible = res.session.role === 'admin';
       document.getElementById('loginPasswordInput').value = '';
       closeAuthModal();
-      renderAuthAndDevUI();
+      renderAll();
       showToast(
         res.session.role === 'admin'
           ? 'เข้าสู่ระบบแอดมิน / ผู้พัฒนาสำเร็จ'
@@ -4341,7 +4548,7 @@ Script.complete();`;
       state.devPanelVisible = false;
       document.getElementById('registerForm').reset();
       closeAuthModal();
-      renderAuthAndDevUI();
+      renderAll();
       showToast(`สมัครสมาชิกและเข้าสู่ระบบสำเร็จ! ยินดีต้อนรับ ${res.session.displayName}`);
     });
 
@@ -4349,7 +4556,7 @@ Script.complete();`;
       logoutAccount();
       state.session = null;
       state.devPanelVisible = false;
-      renderAuthAndDevUI();
+      renderAll();
       showToast('ออกจากระบบเรียบร้อยแล้ว');
     });
 
@@ -4380,21 +4587,41 @@ Script.complete();`;
     });
 
     document.getElementById('devTriggerEveningBtn')?.addEventListener('click', () => {
-      if (state.session?.role !== 'admin') return;
+      if (!requireDeveloperForSend()) return;
       triggerTestAlert('evening');
     });
     document.getElementById('devTriggerMorningBtn')?.addEventListener('click', () => {
-      if (state.session?.role !== 'admin') return;
+      if (!requireDeveloperForSend()) return;
       triggerTestAlert('morning');
     });
     document.getElementById('devTriggerNowBtn')?.addEventListener('click', () => {
-      if (state.session?.role !== 'admin') return;
+      if (!requireDeveloperForSend()) return;
       triggerSmartOutfitAlert();
+    });
+
+    document.getElementById('devEnableDevicePushBtn')?.addEventListener('click', async () => {
+      const res = await requestNotificationPermission();
+      renderAlertsSection();
+      renderAuthAndDevUI();
+      if (res === 'granted') {
+        const confirmResult = await dispatchNotification({
+          title: '✅ เปิดแจ้งเตือนลงมือถือสำเร็จ (ห้อง 2/10)',
+          body: 'เมื่อแอดมินกดส่งแจ้งเตือน ระบบจะเด้งแจ้งเตือนเข้าเครื่องมือถือทันที',
+          tag: 'room210-push-enabled',
+          targetOutfit: { emoji: '🔔' }
+        }, state.settings, null);
+        explainNotificationOutcome(confirmResult, 'เปิดสิทธิ์สำเร็จ');
+      } else {
+        showToast('กรุณาอนุญาตการแจ้งเตือนในการตั้งค่าเบราว์เซอร์เพื่อให้เด้งลงเครื่อง');
+      }
     });
 
     document.getElementById('devCustomNotifyForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (state.session?.role !== 'admin') return;
+      if (!requireDeveloperForSend()) return;
+      const permPromise = getNotificationPermissionState() === 'default'
+        ? requestNotificationPermission()
+        : Promise.resolve(getNotificationPermissionState());
       const title = document.getElementById('devNotifyTitleInput').value.trim() || '📢 แจ้งเตือนจากผู้พัฒนา (ห้อง 2/10)';
       const body = document.getElementById('devNotifyBodyInput').value.trim() || 'ตรวจสอบชุดแต่งกายและตารางเรียนล่าสุดได้ที่หน้าหลัก';
       const payload = {
@@ -4405,13 +4632,13 @@ Script.complete();`;
       };
       state.broadcast = { title, body, sentAt: new Date().toISOString() };
       saveBroadcast(state.broadcast);
-      renderAuthAndDevUI();
       showInAppAlertBanner(payload);
-      if (getNotificationPermissionState() === 'default') {
-        await requestNotificationPermission();
-      }
-      await dispatchNotification(payload, state.settings, null);
-      showToast('ส่งแจ้งเตือนและปักหมุดประกาศผู้พัฒนาแล้ว!');
+      broadcastToOpenDeviceTabs(payload);
+      await permPromise;
+      renderAuthAndDevUI();
+      renderAlertsSection();
+      const result = await dispatchNotification(payload, state.settings, null);
+      explainNotificationOutcome(result, 'ประกาศผู้พัฒนา');
     });
 
     document.getElementById('devClearBroadcastBtn')?.addEventListener('click', () => {
@@ -4704,6 +4931,30 @@ Script.complete();`;
     updateClockAndCountdown();
     setInterval(updateClockAndCountdown, 1000);
     registerServiceWorker();
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const ch = new BroadcastChannel('room210_notify_channel');
+        ch.addEventListener('message', (ev) => {
+          if (ev.data?.type === 'DEV_PUSH' && ev.data.payload && state.session) {
+            showInAppAlertBanner(ev.data.payload);
+            state.broadcast = loadBroadcast();
+            renderAuthAndDevUI();
+          }
+        });
+      } catch {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'room210_dev_push_event_v1' && e.newValue && state.session) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed?.payload) showInAppAlertBanner(parsed.payload);
+          state.broadcast = loadBroadcast();
+          renderAuthAndDevUI();
+        } catch {}
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

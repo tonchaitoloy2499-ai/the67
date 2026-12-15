@@ -1,4 +1,4 @@
-const CACHE_NAME = 'room210-outfit-v7';
+const CACHE_NAME = 'room210-outfit-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -41,6 +41,14 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(event.request))
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'SHOW_NOTIFICATION') return;
+  const title = data.title || 'ห้อง 2/10 • แจ้งเตือน';
+  const options = data.options || {};
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
