@@ -455,6 +455,7 @@ select {
   justify-content: space-between;
   padding: 14px;
   opacity: 0.92;
+  pointer-events: none;
 }
 
 .polaroid-sticker {
@@ -649,6 +650,7 @@ select {
   top: -10px;
   transform: rotate(-12deg);
   opacity: 0.95;
+  pointer-events: none;
 }
 
 .floating-ticket-back .outfit-svg {
@@ -746,6 +748,7 @@ select {
   border-radius: 10px 10px 0 0;
   left: 10px;
   right: 10px;
+  pointer-events: none;
 }
 
 .wallet-back-tab.tab-sky {
@@ -2395,6 +2398,7 @@ select {
   flex-direction: column;
   gap: 8px;
   max-width: 340px;
+  pointer-events: none;
 }
 
 .toast-item {
@@ -2406,6 +2410,7 @@ select {
   font-weight: 600;
   box-shadow: var(--shadow-float);
   animation: slideUp 0.22s ease;
+  pointer-events: auto;
 }
 
 @keyframes slideUp {
