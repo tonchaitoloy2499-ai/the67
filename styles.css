@@ -2817,6 +2817,101 @@ select {
   margin-bottom: 14px;
 }
 
+/* Prominent Install App Banner */
+.install-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tile-green) 42%, var(--bg-surface)), color-mix(in srgb, var(--tile-blue) 45%, var(--bg-surface)));
+  border: 1.5px solid rgba(28, 25, 23, 0.12);
+  box-shadow: var(--shadow-soft);
+}
+
+[data-theme='dark'] .install-hero-banner {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.install-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.install-hero-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.install-hero-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 0.96rem;
+}
+
+.install-ready-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: #10b981;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.install-hero-left p {
+  margin: 2px 0 0;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+}
+
+.install-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guide-step-item.is-current-device {
+  border: 2px solid var(--charcoal);
+  background: color-mix(in srgb, var(--tile-green) 24%, var(--bg-surface));
+}
+
+.guide-device-tag {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--charcoal);
+  color: var(--bg-surface);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+@media (max-width: 680px) {
+  .install-hero-banner {
+    padding: 13px 14px;
+  }
+
+  .install-hero-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .install-hero-actions .pill-btn {
+    flex: 1;
+  }
+}
+
 @media (max-width: 980px) {
   .home-widget-body,
   .dev-panel-grid {
