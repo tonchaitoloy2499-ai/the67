@@ -1,0 +1,360 @@
+window.Room210CameraDetector = (() => {
+  const { getOutfits, getPeColors, savePeColors, resetPeColors } = window.Room210Data;
+
+  let stream = null;
+  let facingMode = 'environment';
+  let frozen = false;
+  let boxSize = 'medium';
+  let boxPos = { x: 0.5, y: 0.5 };
+  let rafId = null;
+  let lastRgb = { r: 148, g: 163, b: 184 };
+
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = 48;
+  sampleCanvas.height = 48;
+  const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+  function getTargetOutfitTitle() {
+    const sel = document.getElementById('detectorTargetSelect');
+    const val = sel?.value || 'today';
+    const outfits = getOutfits();
+    const now = new Date();
+    if (val === 'today') return outfits[now.getDay()]?.title || 'ชุดนักศึกษา';
+    if (val === 'tomorrow') return outfits[(now.getDay() + 1) % 7]?.title || 'ชุดพละ';
+    return outfits[Number(val)]?.title || 'ชุดนักศึกษา';
+  }
+
+  function updateExpectedChip() {
+    const chip = document.getElementById('detectorExpectedChip');
+    if (chip) chip.textContent = `ชุดที่ต้องใส่: ${getTargetOutfitTitle()}`;
+  }
+
+  function updateBoxGeometry() {
+    const box = document.getElementById('detectionBoxOverlay');
+    const viewport = document.getElementById('detectorViewport');
+    if (!box || !viewport) return;
+    const rect = viewport.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const ratio = boxSize === 'small' ? 0.22 : boxSize === 'large' ? 0.44 : 0.32;
+    const side = Math.max(90, Math.min(rect.width, rect.height) * ratio);
+    box.style.width = `${side}px`;
+    box.style.height = `${side}px`;
+    box.style.left = `${boxPos.x * rect.width - side / 2}px`;
+    box.style.top = `${boxPos.y * rect.height - side / 2}px`;
+  }
+
+  function classifyRgb(r, g, b) {
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const sat = max === 0 ? 0 : (max - min) / max;
+
+    if (max > 215 && sat < 0.16) return { name: 'ขาว', hex: '#f8fafc' };
+    if (max < 55) return { name: 'ดำ', hex: '#1e293b' };
+    if (sat < 0.18) return { name: 'เทา', hex: '#64748b' };
+
+    const palette = [
+      { name: 'กรมท่า / น้ำเงินเข้ม', hex: '#1e3a8a', rgb: [30, 58, 138] },
+      { name: 'น้ำเงิน / ฟ้า', hex: '#2563eb', rgb: [37, 99, 235] },
+      { name: 'แดง', hex: '#dc2626', rgb: [220, 38, 38] },
+      { name: 'เขียว', hex: '#16a34a', rgb: [22, 163, 74] },
+      { name: 'เหลือง', hex: '#eab308', rgb: [234, 179, 8] },
+      { name: 'ส้ม / ชมพู', hex: '#f97316', rgb: [249, 115, 22] },
+      { name: 'ม่วง', hex: '#9333ea', rgb: [147, 51, 234] }
+    ];
+
+    let best = palette[0];
+    let bestDist = Infinity;
+    for (const p of palette) {
+      const d = Math.hypot(r - p.rgb[0], g - p.rgb[1], b - p.rgb[2]);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    return {
+      r: parseInt(clean.slice(0, 2), 16) || 0,
+      g: parseInt(clean.slice(2, 4), 16) || 0,
+      b: parseInt(clean.slice(4, 6), 16) || 0
+    };
+  }
+
+  function evaluateColorMatch(rgb, colorInfo) {
+    const expectedOutfit = getTargetOutfitTitle();
+    const peColors = getPeColors();
+    const verdictCard = document.getElementById('detectorVerdictCard');
+    const badge = document.getElementById('verdictBadge');
+    const confEl = document.getElementById('verdictConfidence');
+    const headline = document.getElementById('verdictHeadline');
+    const detail = document.getElementById('verdictDetail');
+    const swatch = document.getElementById('detectedColorSwatch');
+    const colorNameEl = document.getElementById('detectedColorName');
+    const runnerUpEl = document.getElementById('detectedRunnerUp');
+    const fillEl = document.getElementById('confidenceFill');
+    const box = document.getElementById('detectionBoxOverlay');
+    const boxLabel = document.getElementById('detectBoxLabel');
+
+    if (swatch) swatch.style.background = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+    if (colorNameEl) colorNameEl.textContent = colorInfo.name;
+    if (runnerUpEl) runnerUpEl.textContent = `RGB(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+
+    let matched = false;
+    let confidence = 78;
+
+    if (expectedOutfit.includes('นักศึกษา')) {
+      matched = colorInfo.name === 'ขาว';
+      confidence = matched ? 92 : 84;
+    } else if (expectedOutfit.includes('พละ')) {
+      matched = peColors.some((pc) => {
+        const pr = hexToRgb(pc.hex);
+        return Math.hypot(rgb.r - pr.r, rgb.g - pr.g, rgb.b - pr.b) < 95;
+      });
+      confidence = matched ? 88 : 80;
+    } else {
+      matched = true;
+      confidence = 85;
+    }
+
+    const statusClass = matched ? 'status-match' : 'status-mismatch';
+    if (verdictCard) verdictCard.className = `bento-panel verdict-card ${statusClass}`;
+    if (box) box.className = `detect-box ${statusClass}`;
+    if (badge) badge.textContent = matched ? 'ตรงระเบียบ' : 'เช็กอีกที';
+    if (confEl) confEl.textContent = `ความมั่นใจ ${confidence}%`;
+    if (fillEl) fillEl.style.width = `${confidence}%`;
+    if (boxLabel) boxLabel.textContent = `${colorInfo.name} • ${matched ? 'ตรงชุด' : 'ไม่ตรง'}`;
+
+    if (headline) {
+      headline.textContent = matched
+        ? `สีเสื้อเข้ากับ "${expectedOutfit}"`
+        : `สีที่ตรวจได้อาจไม่ตรงกับ "${expectedOutfit}"`;
+    }
+    if (detail) {
+      detail.textContent = matched
+        ? `ตรวจพบสี ${colorInfo.name} ในกรอบ Detect พร้อมไปวิทยาลัยห้อง 2/10`
+        : `คาดหวังชุด "${expectedOutfit}" แต่ตรวจพบสี ${colorInfo.name} ลองเลื่อนกรอบไปที่ตัวเสื้อหรือปรับสีชุดพละ`;
+    }
+  }
+
+  function sampleFromElement(mediaEl) {
+    const ratio = boxSize === 'small' ? 0.22 : boxSize === 'large' ? 0.44 : 0.32;
+    let sx = 0;
+    let sy = 0;
+    let sw = 100;
+    let sh = 100;
+
+    if (mediaEl.tagName === 'VIDEO' && mediaEl.videoWidth) {
+      sw = Math.max(20, mediaEl.videoWidth * ratio);
+      sh = Math.max(20, mediaEl.videoHeight * ratio);
+      sx = Math.max(0, Math.min(mediaEl.videoWidth - sw, boxPos.x * mediaEl.videoWidth - sw / 2));
+      sy = Math.max(0, Math.min(mediaEl.videoHeight - sh, boxPos.y * mediaEl.videoHeight - sh / 2));
+    } else if (mediaEl.tagName === 'IMG' && mediaEl.naturalWidth) {
+      sw = Math.max(20, mediaEl.naturalWidth * ratio);
+      sh = Math.max(20, mediaEl.naturalHeight * ratio);
+      sx = Math.max(0, Math.min(mediaEl.naturalWidth - sw, boxPos.x * mediaEl.naturalWidth - sw / 2));
+      sy = Math.max(0, Math.min(mediaEl.naturalHeight - sh, boxPos.y * mediaEl.naturalHeight - sh / 2));
+    } else {
+      return;
+    }
+
+    sampleCtx.drawImage(mediaEl, sx, sy, sw, sh, 0, 0, 48, 48);
+    const data = sampleCtx.getImageData(0, 0, 48, 48).data;
+    let rSum = 0;
+    let gSum = 0;
+    let bSum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      rSum += data[i];
+      gSum += data[i + 1];
+      bSum += data[i + 2];
+      count++;
+    }
+    if (!count) return;
+    const rgb = {
+      r: Math.round(rSum / count),
+      g: Math.round(gSum / count),
+      b: Math.round(bSum / count)
+    };
+    lastRgb = rgb;
+    evaluateColorMatch(rgb, classifyRgb(rgb.r, rgb.g, rgb.b));
+  }
+
+  function loopDetect() {
+    const video = document.getElementById('detectorVideo');
+    if (video && !video.classList.contains('hidden') && !frozen) {
+      sampleFromElement(video);
+    }
+    rafId = requestAnimationFrame(loopDetect);
+  }
+
+  async function startCamera() {
+    const errEl = document.getElementById('cameraErrorMsg');
+    if (errEl) errEl.classList.add('hidden');
+    try {
+      stopCamera(false);
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode },
+        audio: false
+      });
+      const video = document.getElementById('detectorVideo');
+      const img = document.getElementById('detectorImage');
+      const placeholder = document.getElementById('detectorEmptyPlaceholder');
+      const box = document.getElementById('detectionBoxOverlay');
+
+      if (img) img.classList.add('hidden');
+      if (placeholder) placeholder.classList.add('hidden');
+      if (video) {
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        await video.play();
+      }
+      if (box) box.classList.remove('hidden');
+
+      document.getElementById('stopCameraBtn')?.classList.remove('hidden');
+      document.getElementById('switchCameraBtn')?.classList.remove('hidden');
+      document.getElementById('freezeCameraBtn')?.classList.remove('hidden');
+      frozen = false;
+      updateBoxGeometry();
+      if (!rafId) loopDetect();
+    } catch {
+      if (errEl) {
+        errEl.textContent = 'ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "อัปโหลดรูปเสื้อ" แทนครับ';
+        errEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  function stopCamera(resetPlaceholder = true) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    const video = document.getElementById('detectorVideo');
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+      video.classList.add('hidden');
+    }
+    document.getElementById('stopCameraBtn')?.classList.add('hidden');
+    document.getElementById('switchCameraBtn')?.classList.add('hidden');
+    document.getElementById('freezeCameraBtn')?.classList.add('hidden');
+
+    const img = document.getElementById('detectorImage');
+    if (resetPlaceholder && img?.classList.contains('hidden')) {
+      document.getElementById('detectorEmptyPlaceholder')?.classList.remove('hidden');
+      document.getElementById('detectionBoxOverlay')?.classList.add('hidden');
+    }
+  }
+
+  function renderPeColorGrid() {
+    const grid = document.getElementById('peColorPickerGrid');
+    if (!grid) return;
+    const colors = getPeColors();
+    grid.innerHTML = colors
+      .map(
+        (c) => `
+      <div class="pe-color-chip" style="--chip-color:${c.hex}">
+        <span class="pe-swatch-dot" style="background:${c.hex}"></span>
+        <span>${c.name}</span>
+      </div>`
+      )
+      .join('');
+  }
+
+  function bindControls() {
+    updateExpectedChip();
+    renderPeColorGrid();
+
+    document.getElementById('detectorTargetSelect')?.addEventListener('change', () => {
+      updateExpectedChip();
+      evaluateColorMatch(lastRgb, classifyRgb(lastRgb.r, lastRgb.g, lastRgb.b));
+    });
+
+    document.querySelectorAll('.box-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.box-size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        boxSize = btn.dataset.boxsize || 'medium';
+        updateBoxGeometry();
+      });
+    });
+
+    const viewport = document.getElementById('detectorViewport');
+    viewport?.addEventListener('click', (e) => {
+      const rect = viewport.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      boxPos.x = Math.max(0.12, Math.min(0.88, (e.clientX - rect.left) / rect.width));
+      boxPos.y = Math.max(0.12, Math.min(0.88, (e.clientY - rect.top) / rect.height));
+      updateBoxGeometry();
+      const img = document.getElementById('detectorImage');
+      if (img && !img.classList.contains('hidden')) sampleFromElement(img);
+    });
+
+    document.getElementById('startCameraBtn')?.addEventListener('click', startCamera);
+    document.getElementById('stopCameraBtn')?.addEventListener('click', () => stopCamera(true));
+    document.getElementById('switchCameraBtn')?.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+    document.getElementById('freezeCameraBtn')?.addEventListener('click', (e) => {
+      frozen = !frozen;
+      e.currentTarget.textContent = frozen ? '▶ ตรวจต่อ' : '⏸ หยุดภาพตรวจ';
+    });
+
+    document.getElementById('detectorImageUpload')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      stopCamera(false);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.getElementById('detectorImage');
+        const placeholder = document.getElementById('detectorEmptyPlaceholder');
+        const box = document.getElementById('detectionBoxOverlay');
+        if (placeholder) placeholder.classList.add('hidden');
+        if (img) {
+          img.onload = () => {
+            updateBoxGeometry();
+            sampleFromElement(img);
+          };
+          img.src = String(reader.result);
+          img.classList.remove('hidden');
+        }
+        if (box) box.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('calibratePeFromBoxBtn')?.addEventListener('click', () => {
+      const info = classifyRgb(lastRgb.r, lastRgb.g, lastRgb.b);
+      const hex = `#${[lastRgb.r, lastRgb.g, lastRgb.b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+      const list = getPeColors();
+      list.unshift({ id: `custom-${Date.now()}`, name: `${info.name} (ที่ตั้งเอง)`, hex });
+      savePeColors(list.slice(0, 8));
+      renderPeColorGrid();
+      evaluateColorMatch(lastRgb, info);
+      window.Room210App?.toast(`บันทึกสี "${info.name}" เป็นสีชุดพละแล้ว`);
+    });
+
+    document.getElementById('resetPeColorsBtn')?.addEventListener('click', () => {
+      resetPeColors();
+      renderPeColorGrid();
+      window.Room210App?.toast('รีเซ็ตสีชุดพละเป็นค่าเริ่มต้นแล้ว');
+    });
+
+    window.addEventListener('resize', updateBoxGeometry);
+  }
+
+  return {
+    bindControls,
+    updateExpectedChip
+  };
+})();
