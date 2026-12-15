@@ -4967,6 +4967,31 @@
       }
 
       function getDeviceNotificationGuidance() {
+        const bridge = window.AndroidBridge;
+        if (bridge && typeof bridge.getNotificationPermission === 'function') {
+          let androidPerm = 'default';
+          try { androidPerm = bridge.getNotificationPermission(); } catch { }
+          if (androidPerm === 'granted') {
+            return {
+              canPush: true,
+              state: 'granted',
+              text: '✅ แอป Android พร้อมเด้งแจ้งเตือนลงแถบแจ้งเตือน & หน้าจอล็อกมือถือทันทีเมื่อกดส่ง'
+            };
+          }
+          if (androidPerm === 'denied') {
+            return {
+              canPush: false,
+              state: 'denied',
+              text: '⚠️ แอปยังไม่ได้รับสิทธิ์แจ้งเตือน — กดอนุญาตในการตั้งค่าแอป Android เพื่อให้เด้งลงเครื่อง'
+            };
+          }
+          return {
+            canPush: false,
+            state: 'default',
+            text: '🔔 กดปุ่ม "เปิดสิทธิ์แจ้งเตือนลงเครื่อง" เพื่อให้แอป Android เด้งแจ้งเตือนลงหน้าจอมือถือ'
+          };
+        }
+
         const isFile = window.location.protocol === 'file:';
         const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
         const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -5022,9 +5047,32 @@
         if (typeof navigator.vibrate === 'function') {
           try { navigator.vibrate([220, 80, 220]); } catch { }
         }
+        if (window.AndroidBridge && typeof window.AndroidBridge.vibrate === 'function') {
+          try { window.AndroidBridge.vibrate(240); } catch { }
+        }
 
         if (typeof onInAppBanner === 'function') {
           onInAppBanner(payload);
+        }
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+          try {
+            const delivered = window.AndroidBridge.showNotification(
+              String(payload.title || 'แจ้งเตือนชุดห้อง 2/10'),
+              String(payload.body || ''),
+              String(payload.tag || `room210-notify-${Date.now()}`)
+            );
+            if (delivered) {
+              return { delivered: true, via: 'android-native' };
+            }
+            const permNow = window.AndroidBridge.getNotificationPermission?.() || 'default';
+            return {
+              delivered: false,
+              reason: permNow === 'denied' ? 'denied' : 'permission-not-granted'
+            };
+          } catch (err) {
+            return { delivered: false, reason: err?.message || 'android-bridge-error' };
+          }
         }
 
         if (window.location.protocol === 'file:') {
@@ -5312,24 +5360,94 @@
         return lines.join('\r\n');
       }
 
-      function downloadCalendarICS(schedule, outfitMap, settings) {
-        const content = generateCalendarICS(schedule, outfitMap, settings);
-        const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+      function getEffectiveNotificationPermissionState() {
+        const bridge = window.AndroidBridge;
+        if (bridge && typeof bridge.getNotificationPermission === 'function') {
+          try {
+            return bridge.getNotificationPermission();
+          } catch { }
+        }
+        return getNotificationPermissionState();
+      }
+
+      function requestEffectiveNotificationPermission() {
+        const bridge = window.AndroidBridge;
+        if (bridge && typeof bridge.requestNotificationPermission === 'function') {
+          const current = getEffectiveNotificationPermissionState();
+          if (current === 'granted') {
+            return Promise.resolve('granted');
+          }
+          return new Promise((resolve) => {
+            let settled = false;
+            const finish = (perm) => {
+              if (settled) return;
+              settled = true;
+              resolve(perm || getEffectiveNotificationPermissionState());
+            };
+            window.__onAndroidNotifPermission = finish;
+            try {
+              bridge.requestNotificationPermission();
+            } catch {
+              finish('denied');
+            }
+            setTimeout(() => finish(getEffectiveNotificationPermissionState()), 60000);
+          });
+        }
+        return requestNotificationPermission();
+      }
+
+      async function saveOrDownloadFile(source, filename, mimeType = 'application/octet-stream') {
+        const bridge = window.AndroidBridge;
+        if (bridge && typeof bridge.saveFile === 'function') {
+          let base64 = '';
+          if (typeof source === 'string' && source.startsWith('data:')) {
+            base64 = source.split(',')[1] || '';
+          } else {
+            const blob = source instanceof Blob ? source : new Blob([String(source)], { type: mimeType });
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+              binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            base64 = btoa(binary);
+          }
+          return bridge.saveFile(filename, mimeType, base64);
+        }
+
+        if (typeof source === 'string' && source.startsWith('data:')) {
+          const a = document.createElement('a');
+          a.download = filename;
+          a.href = source;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          return true;
+        }
+
+        const blob = source instanceof Blob ? source : new Blob([String(source)], { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'room-2-10-outfit-alerts.ics';
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return true;
+      }
+
+      function downloadCalendarICS(schedule, outfitMap, settings) {
+        const content = generateCalendarICS(schedule, outfitMap, settings);
+        void saveOrDownloadFile(content, 'room-2-10-outfit-alerts.ics', 'text/calendar;charset=utf-8');
       }
 
       window.Room210 = window.Room210 || {};
+      window.Room210.saveOrDownloadFile = saveOrDownloadFile;
       window.Room210.notifications = {
-        getNotificationPermissionState,
+        getNotificationPermissionState: getEffectiveNotificationPermissionState,
         getDeviceNotificationGuidance,
-        requestNotificationPermission,
+        requestNotificationPermission: requestEffectiveNotificationPermission,
         playAlertChime,
         buildNotificationPayload,
         dispatchNotification,
@@ -5673,12 +5791,8 @@ Script.complete();`;
         ctx.fillText('วิทยาลัยเทคโนโลยีขอนแก่น (P.TECH) • ห้อง 2/10 • ใช้ตั้งเป็น Photo Widget / หน้าจอล็อก', width / 2, height - 48);
         ctx.textAlign = 'left';
 
-        const link = document.createElement('a');
-        link.download = format === 'wallpaper' ? 'room-2-10-lockscreen.png' : 'room-2-10-widget-card.png';
-        link.href = canvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+        const filename = format === 'wallpaper' ? 'room-2-10-lockscreen.png' : 'room-2-10-widget-card.png';
+        void window.Room210.saveOrDownloadFile(canvas.toDataURL('image/png'), filename, 'image/png');
       }
 
       window.Room210 = window.Room210 || {};
@@ -7072,6 +7186,7 @@ Script.complete();`;
       function updateInstallUI() {
         const info = detectDevicePlatform();
         const hasNative = !!state.deferredInstallPrompt;
+        const isAndroidApk = Boolean(window.AndroidBridge);
         let bannerDismissed = false;
         try {
           bannerDismissed = sessionStorage.getItem('room210_install_banner_dismissed') === '1';
@@ -7083,10 +7198,10 @@ Script.complete();`;
         const topBtn = document.getElementById('installPwaBtn');
         const studioBtn = document.getElementById('studioInstallPwaBtn');
 
-        if (banner) banner.classList.toggle('hidden', info.isStandalone || bannerDismissed);
-        if (readyBadge) readyBadge.classList.toggle('hidden', !hasNative);
-        if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone);
-        if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone);
+        if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
+        if (readyBadge) readyBadge.classList.toggle('hidden', !hasNative || isAndroidApk);
+        if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
+        if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
 
         if (subEl) {
           if (hasNative) {
@@ -7161,15 +7276,7 @@ Script.complete();`;
         clone.querySelector('#authActionGroup')?.classList.remove('hidden');
 
         const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'PTECH-Room-2-10-App.html';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await window.Room210.saveOrDownloadFile(htmlContent, 'PTECH-Room-2-10-App.html', 'text/html;charset=utf-8');
         showToast('⬇️ ดาวน์โหลดไฟล์แอปลงเครื่อง (PTECH-Room-2-10-App.html) แล้ว! เปิดใช้งานได้ทันที');
       }
 
@@ -7223,15 +7330,7 @@ Script.complete();`;
 </dict>
 </plist>`;
 
-        const blob = new Blob([mobileconfig], { type: 'application/x-apple-aspen-config' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'PTECH-Room-2-10-iPhone.mobileconfig';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await window.Room210.saveOrDownloadFile(mobileconfig, 'PTECH-Room-2-10-iPhone.mobileconfig', 'application/x-apple-aspen-config');
         showToast('🍎 ดาวน์โหลดโปรไฟล์ไอคอน iPhone แล้ว! เปิด "การตั้งค่า → ดาวน์โหลดโปรไฟล์แล้ว" เพื่อติดตั้ง');
       }
 
@@ -7748,15 +7847,7 @@ Script.complete();`;
             outfitMap: state.outfitMap,
             schedule: state.schedule
           };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'room-2-10-schedule.json';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          void window.Room210.saveOrDownloadFile(JSON.stringify(payload, null, 2), 'room-2-10-schedule.json', 'application/json');
         });
 
         document.getElementById('importJsonInput')?.addEventListener('change', async (e) => {
@@ -8363,6 +8454,7 @@ Script.complete();`;
       }
 
       async function registerServiceWorker() {
+        if (window.AndroidBridge) return;
         if (!('serviceWorker' in navigator)) return;
         if (window.location.protocol === 'file:') return;
         try {
