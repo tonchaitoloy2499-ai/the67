@@ -3334,6 +3334,8 @@
           <h4>🔔 ปุ่มกดแจ้งเตือนด่วน (สำหรับผู้พัฒนา)</h4>
           <div class="permission-status-bar" id="devDeviceNotifyStatus" style="margin-bottom:4px;">
             กำลังตรวจสอบสิทธิ์แจ้งเตือนลงเครื่อง...</div>
+          <div class="permission-status-bar" id="devSupabaseStatus" style="margin-bottom:6px;">
+            ☁️ Supabase: กำลังตรวจสอบการเชื่อมต่อ...</div>
           <div class="dev-quick-btns">
             <button id="devEnableDevicePushBtn" class="pill-btn hidden" type="button">📲
               เปิดสิทธิ์แจ้งเตือนลงเครื่องมือถือ</button>
@@ -4235,9 +4237,9 @@
         <div id="guideStepAndroid" class="guide-step-item">
           <span id="guideTagAndroid" class="guide-device-tag hidden">เครื่องของคุณ (Android)</span><br />
           <strong>🤖 Android (ติดตั้งไฟล์ APK โดยตรง):</strong><br />
-          1) แตะปุ่มสีเขียว <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบน<br />
-          2) เปิดไฟล์ <code>PTECH-Room-2-10.apk</code> ที่โหลดเสร็จ แล้วกด <strong>"ติดตั้ง"</strong> (อนุญาตติดตั้งแอปที่ไม่รู้จักหากเครื่องถาม)<br />
-          3) หรือเปิดใน Chrome แล้วกดเมนู <strong>⋮ → "ติดตั้งแอป" (Install app)</strong>
+          1) แตะปุ่มสีเขียว <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบน แล้วเปิดไฟล์ <code>PTECH-Room-2-10.apk</code> เพื่อติดตั้ง<br />
+          2) หากระบบ Android / Play Protect เตือนเรื่องนักพัฒนาที่ไม่รู้จัก (เพราะเป็นแอปใช้ในห้อง ยังไม่ขึ้น Play Store) ให้แตะ <strong>"รายละเอียดเพิ่มเติม" → "ติดตั้งต่อไป"</strong> (ตัวแอปทำงานแบบออฟไลน์และไม่ขอสิทธิ์อินเทอร์เน็ต)<br />
+          3) หรือเปิดใน Chrome แล้วกดเมนู <strong>⋮ → "ติดตั้งแอป" (Install app)</strong> เพื่อเพิ่มลงหน้าจอโฮมได้ทันที
         </div>
         <div id="guideStepDesktop" class="guide-step-item">
           <span id="guideTagDesktop" class="guide-device-tag hidden">เครื่องของคุณ (คอมพิวเตอร์)</span><br />
@@ -4544,6 +4546,9 @@
 
       function saveSchedule(schedule) {
         safeSetStorage(STORAGE_KEYS.SCHEDULE, JSON.stringify(schedule));
+        if (!window.__room210ApplyingCloud) {
+          window.dispatchEvent(new CustomEvent('room210:local-save', { detail: { kind: 'schedule' } }));
+        }
       }
 
       function loadOutfitMap() {
@@ -4565,6 +4570,9 @@
 
       function saveOutfitMap(map) {
         safeSetStorage(STORAGE_KEYS.OUTFITS, JSON.stringify(map));
+        if (!window.__room210ApplyingCloud) {
+          window.dispatchEvent(new CustomEvent('room210:local-save', { detail: { kind: 'outfits' } }));
+        }
       }
 
       function loadSettings() {
@@ -4579,6 +4587,9 @@
 
       function saveSettings(settings) {
         safeSetStorage(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        if (!window.__room210ApplyingCloud) {
+          window.dispatchEvent(new CustomEvent('room210:local-save', { detail: { kind: 'settings' } }));
+        }
       }
 
       function getOutfitForDay(dayIndex, outfitMap = DEFAULT_DAY_OUTFITS) {
@@ -6422,6 +6433,358 @@ Script.complete();`;
       };
     })();
 
+    /* ===== supabase.js ===== */
+    (() => {
+      'use strict';
+
+      const SUPABASE_URL = 'https://pjscplwaspefhooyaivh.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_R28AMKuUTqjMT9nkYYpIjw_xmLmrJdJ';
+      const SB_SESSION_KEY = 'room210_sb_auth_v1';
+      const SB_LAST_ANNOUNCE_KEY = 'room210_sb_last_announce_id_v1';
+
+      const statusState = {
+        reachable: false,
+        scheduleOk: false,
+        settingsOk: false,
+        announcementsStatus: 0,
+        lastSyncAt: null,
+        lastError: ''
+      };
+
+      function loadCloudSession() {
+        try {
+          const raw = localStorage.getItem(SB_SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveCloudSession(session) {
+        try {
+          if (session) localStorage.setItem(SB_SESSION_KEY, JSON.stringify(session));
+          else localStorage.removeItem(SB_SESSION_KEY);
+        } catch { }
+      }
+
+      function buildAuthEmail(username) {
+        const clean = String(username || '').trim();
+        return clean.includes('@') ? clean.toLowerCase() : `${clean.toLowerCase()}@room210.ptech.local`;
+      }
+
+      async function sbFetch(path, { method = 'GET', body = null, token = '', prefer = '', timeoutMs = 5000 } = {}) {
+        const headers = {
+          apikey: SUPABASE_PUBLISHABLE_KEY
+        };
+        // Never send sb_publishable_ in Authorization; only send real user JWTs
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        if (body !== null) {
+          headers['Content-Type'] = 'application/json';
+        }
+        if (prefer) {
+          headers.Prefer = prefer;
+        }
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        try {
+          const resp = await fetch(`${SUPABASE_URL}${path}`, {
+            method,
+            headers,
+            signal: ctrl ? ctrl.signal : undefined,
+            body: body !== null ? JSON.stringify(body) : undefined
+          });
+          const text = await resp.text();
+          let data = null;
+          try {
+            data = text ? JSON.parse(text) : null;
+          } catch {
+            data = text;
+          }
+          return { ok: resp.ok, status: resp.status, data };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function getValidAccessToken() {
+        const sess = loadCloudSession();
+        if (!sess?.accessToken) return null;
+        if (sess.expiresAt && Date.now() < sess.expiresAt - 60000) {
+          return sess;
+        }
+        if (!sess.refreshToken) return null;
+        try {
+          const res = await sbFetch('/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            body: { refresh_token: sess.refreshToken }
+          });
+          if (res.ok && res.data?.access_token) {
+            const refreshed = {
+              accessToken: res.data.access_token,
+              refreshToken: res.data.refresh_token || sess.refreshToken,
+              expiresAt: Date.now() + (res.data.expires_in || 3600) * 1000,
+              userId: res.data.user?.id || sess.userId,
+              role: sess.role || 'user',
+              username: sess.username,
+              displayName: sess.displayName
+            };
+            saveCloudSession(refreshed);
+            return refreshed;
+          }
+        } catch { }
+        saveCloudSession(null);
+        return null;
+      }
+
+      async function fetchProfileForSession(token, userId) {
+        if (!token || !userId) return null;
+        try {
+          const res = await sbFetch(
+            `/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,username,display_name,role&limit=1`,
+            { token }
+          );
+          if (res.ok && Array.isArray(res.data) && res.data[0]) {
+            return res.data[0];
+          }
+        } catch { }
+        return null;
+      }
+
+      async function signInWithSupabase({ username, password }) {
+        try {
+          const res = await sbFetch('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: {
+              email: buildAuthEmail(username),
+              password: String(password || '')
+            }
+          });
+          if (!res.ok || !res.data?.access_token) {
+            return { ok: false, error: res.data?.msg || res.data?.error_description || 'auth-failed' };
+          }
+          const user = res.data.user || {};
+          const profile = await fetchProfileForSession(res.data.access_token, user.id);
+          const role =
+            profile?.role === 'admin' || user.app_metadata?.role === 'admin'
+              ? 'admin'
+              : 'user';
+          const cloudSess = {
+            accessToken: res.data.access_token,
+            refreshToken: res.data.refresh_token || '',
+            expiresAt: Date.now() + (res.data.expires_in || 3600) * 1000,
+            userId: user.id || '',
+            username: profile?.username || String(username || '').trim(),
+            displayName: profile?.display_name || user.user_metadata?.display_name || String(username || '').trim(),
+            role
+          };
+          saveCloudSession(cloudSess);
+          return { ok: true, session: cloudSess };
+        } catch (err) {
+          return { ok: false, error: err?.message || 'network-error' };
+        }
+      }
+
+      async function signUpWithSupabase({ displayName, username, password }) {
+        try {
+          const cleanUser = String(username || '').trim();
+          const cleanName = String(displayName || '').trim() || cleanUser;
+          const res = await sbFetch('/auth/v1/signup', {
+            method: 'POST',
+            body: {
+              email: buildAuthEmail(cleanUser),
+              password: String(password || ''),
+              data: {
+                username: cleanUser.replace(/@.*/, ''),
+                display_name: cleanName
+              }
+            }
+          });
+          if (!res.ok) {
+            return { ok: false, error: res.data?.msg || res.data?.error_description || 'signup-failed' };
+          }
+          if (res.data?.access_token) {
+            const user = res.data.user || {};
+            const cloudSess = {
+              accessToken: res.data.access_token,
+              refreshToken: res.data.refresh_token || '',
+              expiresAt: Date.now() + (res.data.expires_in || 3600) * 1000,
+              userId: user.id || '',
+              username: cleanUser,
+              displayName: cleanName,
+              role: 'user'
+            };
+            saveCloudSession(cloudSess);
+            return { ok: true, session: cloudSess };
+          }
+          return { ok: true, needsConfirmation: true };
+        } catch (err) {
+          return { ok: false, error: err?.message || 'network-error' };
+        }
+      }
+
+      async function signOutSupabase() {
+        const sess = loadCloudSession();
+        saveCloudSession(null);
+        if (sess?.accessToken) {
+          try {
+            await sbFetch('/auth/v1/logout', { method: 'POST', token: sess.accessToken });
+          } catch { }
+        }
+      }
+
+      async function pullPublicState() {
+        const sess = await getValidAccessToken();
+        const token = sess?.accessToken || '';
+        const results = await Promise.allSettled([
+          sbFetch('/rest/v1/room_schedule?select=day_of_week,day_name,outfit_key,classes,updated_by&order=day_of_week.asc', { token }),
+          sbFetch('/rest/v1/app_settings?select=key,value', { token }),
+          sbFetch('/rest/v1/announcements?select=id,title,body,emoji,outfit_key,created_at&is_active=eq.true&order=created_at.desc&limit=1', { token })
+        ]);
+
+        const [schedRes, setRes, annRes] = results.map((r) =>
+          r.status === 'fulfilled' ? r.value : { ok: false, status: 0, data: null }
+        );
+
+        statusState.scheduleOk = Boolean(schedRes.ok && Array.isArray(schedRes.data));
+        statusState.settingsOk = Boolean(setRes.ok && Array.isArray(setRes.data));
+        statusState.announcementsStatus = annRes.status || 0;
+        statusState.reachable = statusState.scheduleOk || statusState.settingsOk || annRes.status > 0;
+        statusState.lastSyncAt = new Date().toISOString();
+
+        return {
+          scheduleRows: statusState.scheduleOk ? schedRes.data : null,
+          settingRows: statusState.settingsOk ? setRes.data : null,
+          latestAnnouncement: annRes.ok && Array.isArray(annRes.data) ? annRes.data[0] || null : undefined,
+          announcementsOk: Boolean(annRes.ok)
+        };
+      }
+
+      async function pushAnnouncement({ title, body, emoji = '📢', outfitKey = 'general' }) {
+        const sess = await getValidAccessToken();
+        if (!sess?.accessToken || sess.role !== 'admin') {
+          return { synced: false, reason: 'no-admin-token' };
+        }
+        try {
+          await sbFetch('/rest/v1/announcements?is_active=eq.true', {
+            method: 'PATCH',
+            token: sess.accessToken,
+            body: { is_active: false }
+          });
+          const res = await sbFetch('/rest/v1/announcements', {
+            method: 'POST',
+            token: sess.accessToken,
+            prefer: 'return=representation',
+            body: {
+              title,
+              body,
+              emoji,
+              outfit_key: outfitKey,
+              is_active: true,
+              created_by: sess.userId || null
+            }
+          });
+          if (res.ok && Array.isArray(res.data) && res.data[0]?.id) {
+            try { localStorage.setItem(SB_LAST_ANNOUNCE_KEY, String(res.data[0].id)); } catch { }
+          }
+          return { synced: res.ok, status: res.status };
+        } catch (err) {
+          return { synced: false, reason: err?.message || 'network-error' };
+        }
+      }
+
+      async function clearCloudAnnouncements() {
+        const sess = await getValidAccessToken();
+        if (!sess?.accessToken || sess.role !== 'admin') return { synced: false };
+        try {
+          const res = await sbFetch('/rest/v1/announcements?is_active=eq.true', {
+            method: 'PATCH',
+            token: sess.accessToken,
+            body: { is_active: false }
+          });
+          return { synced: res.ok };
+        } catch {
+          return { synced: false };
+        }
+      }
+
+      async function pushScheduleToCloud(schedule, outfitMap, thaiDays) {
+        const sess = await getValidAccessToken();
+        if (!sess?.accessToken || sess.role !== 'admin') return { synced: false };
+        const rows = Object.keys(thaiDays).map((k) => {
+          const d = Number(k);
+          return {
+            day_of_week: d,
+            day_name: thaiDays[d].name,
+            outfit_key: outfitMap[d] || 'holiday',
+            classes: Array.isArray(schedule[d]) ? schedule[d] : [],
+            updated_by: sess.userId || null
+          };
+        });
+        try {
+          const res = await sbFetch('/rest/v1/room_schedule?on_conflict=day_of_week', {
+            method: 'POST',
+            token: sess.accessToken,
+            prefer: 'resolution=merge-duplicates',
+            body: rows
+          });
+          return { synced: res.ok };
+        } catch {
+          return { synced: false };
+        }
+      }
+
+      async function pushSettingsToCloud(settings, peColors) {
+        const sess = await getValidAccessToken();
+        if (!sess?.accessToken || sess.role !== 'admin') return { synced: false };
+        try {
+          const res = await sbFetch('/rest/v1/app_settings?on_conflict=key', {
+            method: 'POST',
+            token: sess.accessToken,
+            prefer: 'resolution=merge-duplicates',
+            body: [
+              { key: 'notifications', value: settings, updated_by: sess.userId || null },
+              { key: 'pe_colors', value: peColors, updated_by: sess.userId || null }
+            ]
+          });
+          return { synced: res.ok };
+        } catch {
+          return { synced: false };
+        }
+      }
+
+      function getStatusSummary() {
+        const sess = loadCloudSession();
+        if (!statusState.reachable) {
+          return '☁️ Supabase: โหมดออฟไลน์ / เชื่อมไม่ถึงฐานข้อมูล (ใช้ข้อมูลในเครื่องแทน)';
+        }
+        if (statusState.announcementsStatus === 401) {
+          return '🟡 Supabase: เชื่อมตารางเรียนแล้ว • แนะนำรันอัปเดต RLS ประกาศใน supabase/schema.sql';
+        }
+        if (sess?.role === 'admin') {
+          return '🟢 Supabase: เชื่อมต่อสด & พร้อมซิงค์สิทธิ์แอดมินข้ามเครื่องแล้ว';
+        }
+        return '🟢 Supabase: เชื่อมต่อฐานข้อมูลสดแล้ว (ซิงค์ตารางเรียน/ประกาศอัตโนมัติ)';
+      }
+
+      window.Room210 = window.Room210 || {};
+      window.Room210.supabase = {
+        SUPABASE_URL,
+        SB_LAST_ANNOUNCE_KEY,
+        loadCloudSession,
+        signInWithSupabase,
+        signUpWithSupabase,
+        signOutSupabase,
+        pullPublicState,
+        pushAnnouncement,
+        clearCloudAnnouncements,
+        pushScheduleToCloud,
+        pushSettingsToCloud,
+        getStatusSummary
+      };
+    })();
+
     /* ===== app.js ===== */
     (() => {
       'use strict';
@@ -6506,6 +6869,8 @@ Script.complete();`;
         logoutAccount,
         deleteUserById
       } = window.Room210.auth;
+
+      const sb = window.Room210.supabase;
 
       function loadWidgetPrefs() {
         try {
@@ -7119,12 +7484,14 @@ Script.complete();`;
           const listEl = document.getElementById('devUsersList');
           const permLabel = document.getElementById('devNotifPermLabel');
           const devStatusEl = document.getElementById('devDeviceNotifyStatus');
+          const devSbEl = document.getElementById('devSupabaseStatus');
           const devEnableBtn = document.getElementById('devEnableDevicePushBtn');
           const guidance = getDeviceNotificationGuidance();
 
           if (countEl) countEl.textContent = String(users.length);
           if (permLabel) permLabel.textContent = `สิทธิ์เบราว์เซอร์: ${getNotificationPermissionState()}`;
           if (devStatusEl) devStatusEl.textContent = guidance.text;
+          if (devSbEl && sb) devSbEl.textContent = sb.getStatusSummary();
           if (devEnableBtn) devEnableBtn.classList.toggle('hidden', guidance.state !== 'default');
           if (listEl) {
             if (users.length === 0) {
@@ -8082,13 +8449,20 @@ Script.complete();`;
           inp.type = inp.type === 'password' ? 'text' : 'password';
         });
 
-        document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+        document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const errEl = document.getElementById('loginFormError');
           errEl?.classList.add('hidden');
           const username = document.getElementById('loginUsernameInput').value;
           const password = document.getElementById('loginPasswordInput').value;
-          const res = loginAccount({ roleMode: state.loginRoleMode, username, password });
+          let res = loginAccount({ roleMode: state.loginRoleMode, username, password });
+          const sbRes = sb ? await sb.signInWithSupabase({ username, password }) : { ok: false };
+          if (!res.ok && sbRes.ok && sbRes.session) {
+            if (state.loginRoleMode !== 'admin' || sbRes.session.role === 'admin') {
+              res = { ok: true, session: sbRes.session };
+              try { localStorage.setItem(AUTH_KEYS.SESSION, JSON.stringify(sbRes.session)); } catch { }
+            }
+          }
           if (!res.ok) {
             if (errEl) {
               errEl.textContent = res.error;
@@ -8108,15 +8482,19 @@ Script.complete();`;
           );
         });
 
-        document.getElementById('registerForm')?.addEventListener('submit', (e) => {
+        document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const errEl = document.getElementById('registerFormError');
           errEl?.classList.add('hidden');
+          const displayName = document.getElementById('regDisplayNameInput').value;
+          const username = document.getElementById('regUsernameInput').value;
+          const password = document.getElementById('regPasswordInput').value;
+          const confirmPassword = document.getElementById('regPasswordConfirmInput').value;
           const res = registerUser({
-            displayName: document.getElementById('regDisplayNameInput').value,
-            username: document.getElementById('regUsernameInput').value,
-            password: document.getElementById('regPasswordInput').value,
-            confirmPassword: document.getElementById('regPasswordConfirmInput').value
+            displayName,
+            username,
+            password,
+            confirmPassword
           });
           if (!res.ok) {
             if (errEl) {
@@ -8124,6 +8502,9 @@ Script.complete();`;
               errEl.classList.remove('hidden');
             }
             return;
+          }
+          if (sb) {
+            void sb.signUpWithSupabase({ displayName, username, password });
           }
           state.session = res.session;
           state.devPanelVisible = false;
@@ -8135,6 +8516,7 @@ Script.complete();`;
 
         document.getElementById('logoutBtn')?.addEventListener('click', () => {
           logoutAccount();
+          if (sb) void sb.signOutSupabase();
           state.session = null;
           state.devPanelVisible = false;
           renderAll();
@@ -8215,6 +8597,9 @@ Script.complete();`;
           saveBroadcast(state.broadcast);
           showInAppAlertBanner(payload);
           broadcastToOpenDeviceTabs(payload);
+          if (sb) {
+            void sb.pushAnnouncement({ title, body, emoji: '📢', outfitKey: 'general' });
+          }
           await permPromise;
           renderAuthAndDevUI();
           renderAlertsSection();
@@ -8226,6 +8611,7 @@ Script.complete();`;
           if (state.session?.role !== 'admin') return;
           state.broadcast = null;
           saveBroadcast(null);
+          if (sb) void sb.clearCloudAnnouncements();
           renderAuthAndDevUI();
           showToast('ล้างประกาศผู้พัฒนาแล้ว');
         });
@@ -8517,6 +8903,85 @@ Script.complete();`;
         }
       }
 
+      async function syncWithSupabase(notifyOnNewAnnouncement) {
+        if (!sb) return;
+        try {
+          const remote = await sb.pullPublicState();
+          let changed = false;
+
+          window.__room210ApplyingCloud = true;
+          try {
+            if (Array.isArray(remote.scheduleRows) && remote.scheduleRows.length > 0) {
+              remote.scheduleRows.forEach((row) => {
+                const d = Number(row.day_of_week);
+                if (Number.isInteger(d) && d >= 0 && d <= 6) {
+                  if (row.outfit_key && OUTFIT_TYPES[row.outfit_key] && state.outfitMap[d] !== row.outfit_key) {
+                    state.outfitMap[d] = row.outfit_key;
+                    changed = true;
+                  }
+                  if (Array.isArray(row.classes) && (row.classes.length > 0 || row.updated_by)) {
+                    state.schedule[d] = sortClasses(row.classes);
+                    changed = true;
+                  }
+                }
+              });
+              if (changed) {
+                saveOutfitMap(state.outfitMap);
+                saveSchedule(state.schedule);
+              }
+            }
+
+            if (Array.isArray(remote.settingRows)) {
+              const notifRow = remote.settingRows.find((r) => r.key === 'notifications');
+              if (notifRow?.value && typeof notifRow.value === 'object') {
+                state.settings = { ...state.settings, ...notifRow.value };
+                saveSettings(state.settings);
+                changed = true;
+              }
+            }
+
+            if (remote.latestAnnouncement !== undefined) {
+              const ann = remote.latestAnnouncement;
+              if (ann && ann.id) {
+                const lastSeen = localStorage.getItem(sb.SB_LAST_ANNOUNCE_KEY);
+                const nextBroadcast = {
+                  title: ann.title,
+                  body: ann.body,
+                  sentAt: ann.created_at || new Date().toISOString()
+                };
+                if (!state.broadcast || state.broadcast.title !== nextBroadcast.title || state.broadcast.body !== nextBroadcast.body) {
+                  state.broadcast = nextBroadcast;
+                  saveBroadcast(nextBroadcast);
+                  changed = true;
+                }
+                if (notifyOnNewAnnouncement && String(ann.id) !== String(lastSeen) && state.session) {
+                  const payload = {
+                    title: ann.title,
+                    body: ann.body,
+                    tag: `room210-sb-${ann.id}`,
+                    targetOutfit: { emoji: ann.emoji || '📢' }
+                  };
+                  showInAppAlertBanner(payload);
+                  void dispatchNotification(payload, state.settings, null);
+                }
+                try { localStorage.setItem(sb.SB_LAST_ANNOUNCE_KEY, String(ann.id)); } catch { }
+              }
+            }
+          } finally {
+            window.__room210ApplyingCloud = false;
+          }
+
+          if (changed) {
+            renderAll();
+          } else {
+            const devSbEl = document.getElementById('devSupabaseStatus');
+            if (devSbEl) devSbEl.textContent = sb.getStatusSummary();
+          }
+        } catch {
+          window.__room210ApplyingCloud = false;
+        }
+      }
+
       function init() {
         applyTheme(state.theme);
 
@@ -8537,6 +9002,26 @@ Script.complete();`;
         updateClockAndCountdown();
         setInterval(updateClockAndCountdown, 1000);
         registerServiceWorker();
+        void syncWithSupabase(false);
+        setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            void syncWithSupabase(true);
+          }
+        }, 30000);
+
+        let sbPushTimer = null;
+        window.addEventListener('room210:local-save', (ev) => {
+          if (!sb || state.session?.role !== 'admin') return;
+          const kind = ev.detail?.kind;
+          clearTimeout(sbPushTimer);
+          sbPushTimer = setTimeout(() => {
+            if (kind === 'settings') {
+              void sb.pushSettingsToCloud(state.settings, state.peColors);
+            } else {
+              void sb.pushScheduleToCloud(state.schedule, state.outfitMap, THAI_DAYS);
+            }
+          }, 600);
+        });
 
         if (typeof BroadcastChannel !== 'undefined') {
           try {
