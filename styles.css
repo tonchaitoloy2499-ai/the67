@@ -122,6 +122,16 @@ select {
   gap: 18px;
 }
 
+.bento-app-shell > *,
+.givingli-bento-grid > *,
+.home-widget-body > *,
+.dev-panel-grid > *,
+.widget-studio-grid > *,
+.detector-layout > *,
+.alert-cards-grid > * {
+  min-width: 0;
+}
+
 /* Minimalist Cream Topbar */
 .bento-topbar {
   padding: 12px 18px;
@@ -1469,6 +1479,95 @@ select {
   background: var(--bg-subtle);
   font-size: 0.85rem;
   line-height: 1.55;
+}
+
+/* Uploaded Timetable Images Gallery & Viewer */
+.schedule-images-card {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tile-blue) 22%, var(--bg-subtle));
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.schedule-images-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.schedule-images-head h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.schedule-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
+}
+
+.schedule-img-card {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+}
+
+.schedule-img-thumb-btn {
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: #0f172a;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.schedule-img-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.schedule-img-thumb-btn:hover .schedule-img-thumb {
+  transform: scale(1.03);
+}
+
+.schedule-img-meta {
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-img-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-lightbox-img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #0f172a;
 }
 
 /* Camera Detector Tab */
@@ -2966,38 +3065,6 @@ select {
   font-weight: 800;
 }
 
-@media (max-width: 680px) {
-  .install-hero-banner {
-    padding: 13px 14px;
-  }
-
-  .install-hero-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .install-hero-actions .pill-btn {
-    flex: 1;
-  }
-}
-
-@media (max-width: 980px) {
-  .home-widget-body,
-  .dev-panel-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 680px) {
-  .home-widget-showcase {
-    padding: 14px;
-  }
-
-  .home-widget-quick-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Toast */
 .toast-container {
   position: fixed;
@@ -3028,21 +3095,30 @@ select {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Responsive Breakpoints */
+/* Responsive Breakpoints (Tablet & Mobile) */
 @media (max-width: 980px) {
+  .home-widget-body,
+  .dev-panel-grid,
+  .widget-studio-grid,
+  .detector-layout {
+    grid-template-columns: 1fr;
+  }
+
   .givingli-bento-grid {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto;
   }
 
-  .tile-lavender {
+  .tile-lavender,
+  .tile-pink,
+  .tile-peach,
+  .tile-blue {
     grid-column: 1 / 3;
     grid-row: auto;
   }
 
-  .tile-pink {
-    grid-column: 1 / 3;
-    grid-row: auto;
+  .tile-peach {
+    grid-template-columns: 1fr;
   }
 
   .tile-green {
@@ -3055,31 +3131,123 @@ select {
     grid-row: auto;
   }
 
-  .tile-peach {
-    grid-column: 1 / 3;
-    grid-row: auto;
-    grid-template-columns: 1fr;
-  }
-
-  .tile-blue {
-    grid-column: 1 / 3;
-    grid-row: auto;
-  }
-
-  .widget-studio-grid,
-  .detector-layout {
-    grid-template-columns: 1fr;
-  }
-
   .tab-bar {
-    grid-template-columns: repeat(2, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    flex: 1 1 160px;
   }
 }
 
 @media (max-width: 680px) {
   .bento-app-shell {
-    padding: 12px 12px 36px;
-    gap: 14px;
+    padding: 10px 10px 30px;
+    gap: 12px;
+  }
+
+  .bento-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 20px;
+  }
+
+  .brand-badge-pill {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+  }
+
+  .brand-title-row h1 {
+    font-size: 1.06rem;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .countdown-pill {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .topbar-actions .pill-btn {
+    flex: 1 1 auto;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
+  .auth-topbar-group {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .user-session-chip {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
+  .install-hero-banner {
+    padding: 13px 14px;
+    border-radius: 20px;
+  }
+
+  .install-hero-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .install-hero-actions .pill-btn {
+    flex: 1 1 140px;
+  }
+
+  .dev-announcement-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 14px;
+  }
+
+  .dev-announcement-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .home-widget-showcase {
+    padding: 14px;
+    border-radius: 22px;
+  }
+
+  .phone-home-frame {
+    padding: 10px 10px 12px;
+    border-radius: 24px;
+  }
+
+  .hw-card {
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .hw-week-row {
+    grid-template-columns: 64px 1fr auto;
+    gap: 6px;
+    font-size: 0.72rem;
+  }
+
+  .svg-widget {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-widget-quick-grid {
+    grid-template-columns: 1fr;
   }
 
   .givingli-bento-grid {
@@ -3095,12 +3263,106 @@ select {
     grid-column: 1 / -1;
   }
 
+  .bento-tile,
+  .bento-panel {
+    padding: 16px 14px;
+    border-radius: 22px;
+  }
+
+  .tile-blue {
+    padding-bottom: 0;
+  }
+
   .tile-pink {
     grid-template-columns: 1fr;
   }
 
+  .bento-polaroid-stage {
+    min-height: 186px;
+  }
+
+  .polaroid-front {
+    transform: rotate(-1.5deg) translateX(0);
+    width: 176px;
+  }
+
+  .polaroid-back {
+    right: 4%;
+    width: 118px;
+    height: 145px;
+  }
+
+  .floating-ticket-back {
+    left: 4px;
+    top: -8px;
+  }
+
+  .floating-picker-card {
+    transform: rotate(0deg);
+  }
+
   .fanned-outfit-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .day-outfit-card:nth-child(odd),
+  .day-outfit-card:nth-child(even) {
+    transform: none;
+  }
+
+  /* Scrollable single-row mobile tab bar like a native app */
+  .tab-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 18px;
+  }
+
+  .tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 13px;
+    font-size: 0.82rem;
+    border-radius: 13px;
+  }
+
+  .panel-header-actions,
+  .utility-group {
+    width: 100%;
+  }
+
+  .panel-header-actions .pill-btn,
+  .panel-header-actions .file-label,
+  .utility-group > * {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .weekly-matrix-grid {
+    grid-template-columns: 1fr;
+    overflow-x: visible;
+  }
+
+  .expected-outfit-chip {
+    margin-left: 0;
+    width: 100%;
+    text-align: center;
+  }
+
+  .detector-viewport {
+    min-height: 220px;
+  }
+
+  .detector-placeholder {
+    padding: 14px;
   }
 
   .alert-cards-grid,
@@ -3116,10 +3378,25 @@ select {
   .class-actions-col {
     justify-content: flex-end;
   }
-}
 
-@media (max-width: 460px) {
-  .tab-bar {
+  .schedule-images-grid {
     grid-template-columns: 1fr;
+  }
+
+  .toast-container {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    max-width: none;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card {
+    padding: 16px 14px;
+    border-radius: 22px;
+    max-height: 88vh;
   }
 }

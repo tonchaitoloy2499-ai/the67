@@ -1,4 +1,4 @@
-const CACHE_NAME = 'room210-outfit-v14';
+const CACHE_NAME = 'room210-outfit-v15';
 const ASSETS = [
   './',
   './index.html',

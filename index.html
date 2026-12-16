@@ -147,6 +147,16 @@
       gap: 18px;
     }
 
+    .bento-app-shell > *,
+    .givingli-bento-grid > *,
+    .home-widget-body > *,
+    .dev-panel-grid > *,
+    .widget-studio-grid > *,
+    .detector-layout > *,
+    .alert-cards-grid > * {
+      min-width: 0;
+    }
+
     /* Minimalist Cream Topbar */
     .bento-topbar {
       padding: 12px 18px;
@@ -1516,6 +1526,94 @@
       background: var(--bg-subtle);
       font-size: 0.85rem;
       line-height: 1.55;
+    }
+
+    .schedule-images-card {
+      margin-bottom: 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--tile-blue) 22%, var(--bg-subtle));
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-images-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .schedule-images-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+    }
+
+    .schedule-images-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+
+    .schedule-img-card {
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .schedule-img-thumb-btn {
+      border: none;
+      padding: 0;
+      margin: 0;
+      background: #0f172a;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+    }
+
+    .schedule-img-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+
+    .schedule-img-thumb-btn:hover .schedule-img-thumb {
+      transform: scale(1.03);
+    }
+
+    .schedule-img-meta {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .schedule-img-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .schedule-lightbox-img {
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #0f172a;
     }
 
     /* Camera Detector Tab */
@@ -3066,39 +3164,6 @@
       font-weight: 800;
     }
 
-    @media (max-width: 680px) {
-      .install-hero-banner {
-        padding: 13px 14px;
-      }
-
-      .install-hero-actions {
-        width: 100%;
-        justify-content: space-between;
-      }
-
-      .install-hero-actions .pill-btn {
-        flex: 1;
-      }
-    }
-
-    @media (max-width: 980px) {
-
-      .home-widget-body,
-      .dev-panel-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 680px) {
-      .home-widget-showcase {
-        padding: 14px;
-      }
-
-      .home-widget-quick-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
     /* Toast */
     .toast-container {
       position: fixed;
@@ -3136,21 +3201,30 @@
       }
     }
 
-    /* Responsive Breakpoints */
+    /* Responsive Breakpoints (Tablet & Mobile) */
     @media (max-width: 980px) {
+      .home-widget-body,
+      .dev-panel-grid,
+      .widget-studio-grid,
+      .detector-layout {
+        grid-template-columns: 1fr;
+      }
+
       .givingli-bento-grid {
         grid-template-columns: 1fr 1fr;
         grid-template-rows: auto;
       }
 
-      .tile-lavender {
+      .tile-lavender,
+      .tile-pink,
+      .tile-peach,
+      .tile-blue {
         grid-column: 1 / 3;
         grid-row: auto;
       }
 
-      .tile-pink {
-        grid-column: 1 / 3;
-        grid-row: auto;
+      .tile-peach {
+        grid-template-columns: 1fr;
       }
 
       .tile-green {
@@ -3163,31 +3237,123 @@
         grid-row: auto;
       }
 
-      .tile-peach {
-        grid-column: 1 / 3;
-        grid-row: auto;
-        grid-template-columns: 1fr;
-      }
-
-      .tile-blue {
-        grid-column: 1 / 3;
-        grid-row: auto;
-      }
-
-      .widget-studio-grid,
-      .detector-layout {
-        grid-template-columns: 1fr;
-      }
-
       .tab-bar {
-        grid-template-columns: repeat(2, 1fr);
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      .tab-btn {
+        flex: 1 1 160px;
       }
     }
 
     @media (max-width: 680px) {
       .bento-app-shell {
-        padding: 12px 12px 36px;
-        gap: 14px;
+        padding: 10px 10px 30px;
+        gap: 12px;
+      }
+
+      .bento-topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 20px;
+      }
+
+      .brand-badge-pill {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+      }
+
+      .brand-title-row h1 {
+        font-size: 1.06rem;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        gap: 6px;
+      }
+
+      .countdown-pill {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .topbar-actions .pill-btn {
+        flex: 1 1 auto;
+        padding: 7px 11px;
+        font-size: 0.78rem;
+      }
+
+      .auth-topbar-group {
+        flex: 1 1 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .user-session-chip {
+        flex: 1 1 auto;
+        justify-content: space-between;
+      }
+
+      .install-hero-banner {
+        padding: 13px 14px;
+        border-radius: 20px;
+      }
+
+      .install-hero-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .install-hero-actions .pill-btn {
+        flex: 1 1 140px;
+      }
+
+      .dev-announcement-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px 14px;
+      }
+
+      .dev-announcement-left {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .home-widget-showcase {
+        padding: 14px;
+        border-radius: 22px;
+      }
+
+      .phone-home-frame {
+        padding: 10px 10px 12px;
+        border-radius: 24px;
+      }
+
+      .hw-card {
+        padding: 14px;
+        border-radius: 20px;
+      }
+
+      .hw-week-row {
+        grid-template-columns: 64px 1fr auto;
+        gap: 6px;
+        font-size: 0.72rem;
+      }
+
+      .svg-widget {
+        width: 64px;
+        height: 64px;
+      }
+
+      .home-widget-quick-grid {
+        grid-template-columns: 1fr;
       }
 
       .givingli-bento-grid {
@@ -3203,12 +3369,105 @@
         grid-column: 1 / -1;
       }
 
+      .bento-tile,
+      .bento-panel {
+        padding: 16px 14px;
+        border-radius: 22px;
+      }
+
+      .tile-blue {
+        padding-bottom: 0;
+      }
+
       .tile-pink {
         grid-template-columns: 1fr;
       }
 
+      .bento-polaroid-stage {
+        min-height: 186px;
+      }
+
+      .polaroid-front {
+        transform: rotate(-1.5deg) translateX(0);
+        width: 176px;
+      }
+
+      .polaroid-back {
+        right: 4%;
+        width: 118px;
+        height: 145px;
+      }
+
+      .floating-ticket-back {
+        left: 4px;
+        top: -8px;
+      }
+
+      .floating-picker-card {
+        transform: rotate(0deg);
+      }
+
       .fanned-outfit-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .day-outfit-card:nth-child(odd),
+      .day-outfit-card:nth-child(even) {
+        transform: none;
+      }
+
+      .tab-bar {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 18px;
+      }
+
+      .tab-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 9px 13px;
+        font-size: 0.82rem;
+        border-radius: 13px;
+      }
+
+      .panel-header-actions,
+      .utility-group {
+        width: 100%;
+      }
+
+      .panel-header-actions .pill-btn,
+      .panel-header-actions .file-label,
+      .utility-group > * {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+
+      .weekly-matrix-grid {
+        grid-template-columns: 1fr;
+        overflow-x: visible;
+      }
+
+      .expected-outfit-chip {
+        margin-left: 0;
+        width: 100%;
+        text-align: center;
+      }
+
+      .detector-viewport {
+        min-height: 220px;
+      }
+
+      .detector-placeholder {
+        padding: 14px;
       }
 
       .alert-cards-grid,
@@ -3224,11 +3483,26 @@
       .class-actions-col {
         justify-content: flex-end;
       }
-    }
 
-    @media (max-width: 460px) {
-      .tab-bar {
+      .schedule-images-grid {
         grid-template-columns: 1fr;
+      }
+
+      .toast-container {
+        left: 10px;
+        right: 10px;
+        bottom: 12px;
+        max-width: none;
+      }
+
+      .modal-backdrop {
+        padding: 10px;
+      }
+
+      .modal-card {
+        padding: 16px 14px;
+        border-radius: 22px;
+        max-height: 88vh;
       }
     }
   </style>
@@ -3334,7 +3608,7 @@
         <div>
           <div class="install-hero-title">
             <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.2 พร้อมโหลด</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.3 พร้อมโหลด</span>
           </div>
           <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
@@ -3691,7 +3965,7 @@
       </button>
       <button class="tab-btn" type="button" data-tab="upload">
         <span>📤</span>
-        <span>อัพโหลดตาราง (JSON)</span>
+        <span>เพิ่มตาราง (รูป / JSON)</span>
       </button>
       <button class="tab-btn" type="button" data-tab="detector">
         <span>📷</span>
@@ -3720,9 +3994,24 @@
               <button id="viewDailyBtn" class="seg-btn active" type="button">รายวัน</button>
               <button id="viewWeeklyBtn" class="seg-btn" type="button">รวมทั้งสัปดาห์</button>
             </div>
+            <label class="pill-btn pill-btn-dark file-label" title="เพิ่มรูปภาพตารางเรียนจากเครื่อง">
+              <input id="scheduleTabImageInput" type="file" accept="image/*" multiple hidden />
+              <span>🖼️ เพิ่มรูปตารางเรียน</span>
+            </label>
             <button id="openUploadTabBtn" class="pill-btn" type="button">📤 อัพโหลด JSON</button>
-            <button id="addClassBtn" class="pill-btn pill-btn-dark" type="button">+ เพิ่มวิชาเรียน</button>
+            <button id="addClassBtn" class="pill-btn" type="button">+ เพิ่มวิชาเรียน</button>
           </div>
+        </div>
+
+        <div id="scheduleImagesCard" class="schedule-images-card">
+          <div class="schedule-images-head">
+            <h3>🖼️ รูปภาพตารางเรียนของฉัน (<span id="scheduleImagesCountBadge">0</span>)</h3>
+            <label class="ghost-btn file-label">
+              <input id="scheduleCardImageInput" type="file" accept="image/*" multiple hidden />
+              <span>+ เลือกรูปตารางเรียน</span>
+            </label>
+          </div>
+          <div id="scheduleImagesGrid" class="schedule-images-grid"></div>
         </div>
 
         <div id="scheduleDailyContainer">
@@ -3752,22 +4041,34 @@
       </div>
     </section>
 
-    <!-- TAB 1.5: Dedicated Schedule JSON Upload Tab -->
+    <!-- TAB 1.5: Dedicated Schedule Image & JSON Upload Tab -->
     <section id="tab-upload" class="tab-panel">
-      <div class="bento-panel" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="bento-panel" style="display:flex;flex-direction:column;gap:16px;">
         <div class="panel-header" style="margin-bottom:0;">
           <div>
-            <h2 class="bento-serif-title">📤 อัพโหลดตารางเรียน (ไฟล์ JSON)</h2>
-            <p>เลือกไฟล์ <code>.json</code> จากเครื่อง หรือวางโค้ด JSON ตารางเรียนโดยตรง รองรับทั้งไฟล์จากแอป, JSON รายวัน, Array รายวิชา และตาราง Supabase</p>
+            <h2 class="bento-serif-title">📤 เพิ่มตารางเรียน (รูปภาพ หรือ JSON)</h2>
+            <p>เลือกรูปถ่าย/ภาพหน้าจอตารางเรียนจากมือถือได้ทันที หรืออัพโหลดไฟล์/โค้ด JSON</p>
           </div>
           <button id="gotoScheduleAfterUploadBtn" class="pill-btn" type="button">📚 ดูตารางเรียน</button>
         </div>
 
-        <label for="uploadTabFileInput" id="uploadJsonDropzone" class="upload-dropzone">
-          <span style="font-size:2rem;">📄</span>
-          <strong>แตะเพื่อเลือกไฟล์ตารางเรียน (.json / .txt) หรือลากไฟล์มาวางตรงนี้</strong>
-          <span style="font-size:0.82rem;color:var(--text-secondary);">ใช้ได้ทั้งบนมือถือ Android, APK และคอมพิวเตอร์ — เลือกไฟล์เสร็จแล้วระบบจะพรีวิวและอัพโหลดเข้าตารางทันที</span>
-          <span class="pill-btn pill-btn-dark">📂 เลือกไฟล์ JSON จากเครื่อง</span>
+        <label for="uploadTabImageInput" id="uploadImageDropzone" class="upload-dropzone">
+          <span style="font-size:2rem;">🖼️</span>
+          <strong>เพิ่มรูปภาพตารางเรียนได้เลย (แนะนำสำหรับมือถือ)</strong>
+          <span style="font-size:0.82rem;color:var(--text-secondary);">แตะเพื่อเลือกภาพหน้าจอหรือรูปถ่ายตารางเรียน (JPG / PNG / WebP) ย่อและบันทึกให้ดูชัดเต็มจอได้ทันที</span>
+          <span class="pill-btn pill-btn-dark">🖼️ เลือกรูปตารางเรียนจากเครื่อง</span>
+          <input id="uploadTabImageInput" type="file" accept="image/*" multiple hidden />
+        </label>
+
+        <div id="uploadTabImagesPreview" class="schedule-images-grid hidden"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border-soft);width:100%;margin:4px 0;" />
+
+        <label for="uploadTabFileInput" id="uploadJsonDropzone" class="upload-dropzone" style="padding:18px 16px;">
+          <span style="font-size:1.6rem;">📄</span>
+          <strong>หรือเลือกไฟล์ตารางเรียนแบบ JSON (.json / .txt)</strong>
+          <span style="font-size:0.8rem;color:var(--text-secondary);">รองรับไฟล์จากแอป, JSON รายวัน, Array รายวิชา และตาราง Supabase</span>
+          <span class="pill-btn">📂 เลือกไฟล์ JSON</span>
           <input id="uploadTabFileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden />
         </label>
 
@@ -4202,9 +4503,12 @@
 
         <p id="classFormError" class="form-error hidden"></p>
 
-        <div class="modal-actions">
-          <button id="cancelClassModalBtn" class="ghost-btn" type="button">ยกเลิก</button>
-          <button class="pill-btn pill-btn-dark" type="submit">💾 บันทึกวิชาเรียน</button>
+        <div class="modal-actions" style="flex-wrap:wrap;justify-content:space-between;">
+          <button id="classModalSwitchToImageBtn" class="ghost-btn" type="button">🖼️ หรือเพิ่มรูปตารางเรียนแทน</button>
+          <div style="display:flex;gap:8px;">
+            <button id="cancelClassModalBtn" class="ghost-btn" type="button">ยกเลิก</button>
+            <button class="pill-btn pill-btn-dark" type="submit">💾 บันทึกวิชาเรียน</button>
+          </div>
         </div>
       </form>
     </div>
@@ -4362,6 +4666,25 @@
     </div>
   </div>
 
+  <!-- Schedule Image Fullscreen Viewer Modal -->
+  <div id="scheduleImageViewerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="scheduleViewerTitle">
+    <div class="modal-card bento-panel" style="max-width:780px;">
+      <div class="modal-head">
+        <h3 id="scheduleViewerTitle">🖼️ รูปตารางเรียน</h3>
+        <button id="closeScheduleViewerBtn" class="icon-btn" type="button" aria-label="ปิดรูปตารางเรียน">✕</button>
+      </div>
+      <img id="scheduleViewerImg" class="schedule-lightbox-img" alt="รูปภาพตารางเรียนห้อง 2/10" />
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:space-between;margin-top:14px;">
+        <button id="viewerDeleteImgBtn" class="ghost-btn danger-text" type="button">🗑️ ลบรูปนี้</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="viewerDownloadImgBtn" class="pill-btn" type="button">⬇️ บันทึกรูป</button>
+          <button id="viewerDoneBtn" class="pill-btn pill-btn-dark" type="button">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Feedback -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
@@ -4382,6 +4705,7 @@
 
       const STORAGE_KEYS = {
         SCHEDULE: 'room210_schedule_v1',
+        SCHEDULE_IMAGES: 'room210_schedule_images_v1',
         OUTFITS: 'room210_outfits_v1',
         SETTINGS: 'room210_settings_v1',
         FIRED_ALERTS: 'room210_fired_alerts_v1',
@@ -4693,6 +5017,54 @@
         if (!window.__room210ApplyingCloud) {
           window.dispatchEvent(new CustomEvent('room210:local-save', { detail: { kind: 'settings' } }));
         }
+      }
+
+      function loadScheduleImages() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.SCHEDULE_IMAGES);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.filter((x) => x && x.dataUrl) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveScheduleImages(images) {
+        const clean = Array.isArray(images) ? images.slice(0, 6) : [];
+        safeSetStorage(STORAGE_KEYS.SCHEDULE_IMAGES, JSON.stringify(clean));
+        if (!window.__room210ApplyingCloud) {
+          window.dispatchEvent(new CustomEvent('room210:local-save', { detail: { kind: 'schedule_images' } }));
+        }
+      }
+
+      function compressScheduleImageFile(file, maxDim = 1500, quality = 0.85) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type?.startsWith('image/')) {
+            reject(new Error('not-image'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('read-failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('decode-failed'));
+            img.onload = () => {
+              const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round((img.width || 1) * scale));
+              const h = Math.max(1, Math.round((img.height || 1) * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
+        });
       }
 
       function getOutfitForDay(dayIndex, outfitMap = DEFAULT_DAY_OUTFITS) {
@@ -5100,6 +5472,9 @@
         saveOutfitMap,
         loadSettings,
         saveSettings,
+        loadScheduleImages,
+        saveScheduleImages,
+        compressScheduleImageFile,
         getOutfitForDay,
         getNextDayIndex,
         getNextCollegeDay,
@@ -6962,18 +7337,25 @@ Script.complete();`;
         }
       }
 
-      async function pushSettingsToCloud(settings, peColors) {
+      async function pushSettingsToCloud(settings, peColors, scheduleImages) {
         const sess = await getValidAccessToken();
         if (!sess?.accessToken || sess.role !== 'admin') return { synced: false };
+        const rows = [
+          { key: 'notifications', value: settings, updated_by: sess.userId || null },
+          { key: 'pe_colors', value: peColors, updated_by: sess.userId || null }
+        ];
+        if (Array.isArray(scheduleImages)) {
+          const cloudImgs = scheduleImages.slice(0, 2);
+          if (JSON.stringify(cloudImgs).length <= 900000) {
+            rows.push({ key: 'schedule_images', value: cloudImgs, updated_by: sess.userId || null });
+          }
+        }
         try {
           const res = await sbFetch('/rest/v1/app_settings?on_conflict=key', {
             method: 'POST',
             token: sess.accessToken,
             prefer: 'resolution=merge-duplicates',
-            body: [
-              { key: 'notifications', value: settings, updated_by: sess.userId || null },
-              { key: 'pe_colors', value: peColors, updated_by: sess.userId || null }
-            ]
+            body: rows
           });
           return { synced: res.ok };
         } catch {
@@ -7038,6 +7420,9 @@ Script.complete();`;
         saveOutfitMap,
         loadSettings,
         saveSettings,
+        loadScheduleImages,
+        saveScheduleImages,
+        compressScheduleImageFile,
         getOutfitForDay,
         getNextDayIndex,
         getNextCollegeDay,
@@ -7119,6 +7504,8 @@ Script.complete();`;
 
       const state = {
         schedule: loadSchedule(),
+        scheduleImages: loadScheduleImages(),
+        viewingImageId: null,
         outfitMap: loadOutfitMap(),
         settings: loadSettings(),
         selectedDay: (() => {
@@ -7443,7 +7830,81 @@ Script.complete();`;
         });
       }
 
+      function openScheduleImageViewer(imgId) {
+        const found = (state.scheduleImages || []).find((x) => x.id === imgId);
+        if (!found) return;
+        state.viewingImageId = found.id;
+        const modal = document.getElementById('scheduleImageViewerModal');
+        const titleEl = document.getElementById('scheduleViewerTitle');
+        const imgEl = document.getElementById('scheduleViewerImg');
+        if (titleEl) titleEl.textContent = `🖼️ ${found.title || 'รูปตารางเรียน'}`;
+        if (imgEl) imgEl.src = found.dataUrl;
+        modal?.classList.remove('hidden');
+      }
+
+      function closeScheduleImageViewer() {
+        document.getElementById('scheduleImageViewerModal')?.classList.add('hidden');
+        state.viewingImageId = null;
+      }
+
+      function renderScheduleImages() {
+        const imgs = Array.isArray(state.scheduleImages) ? state.scheduleImages : [];
+        const badge = document.getElementById('scheduleImagesCountBadge');
+        if (badge) badge.textContent = String(imgs.length);
+
+        const buildCardsHtml = () =>
+          imgs
+            .map(
+              (item) => `
+          <div class="schedule-img-card">
+            <button type="button" class="schedule-img-thumb-btn" data-view-sched-img="${escapeHtml(item.id)}" aria-label="ดูรูปตารางเรียน ${escapeHtml(item.title)}">
+              <img class="schedule-img-thumb" src="${item.dataUrl}" alt="${escapeHtml(item.title)}" />
+            </button>
+            <div class="schedule-img-meta">
+              <span class="schedule-img-title">${escapeHtml(item.title || 'ตารางเรียน')}</span>
+              <button type="button" class="ghost-btn danger-text" style="padding:3px 8px;font-size:0.74rem;" data-del-sched-img="${escapeHtml(item.id)}">ลบ</button>
+            </div>
+          </div>
+        `
+            )
+            .join('');
+
+        const mainGrid = document.getElementById('scheduleImagesGrid');
+        if (mainGrid) {
+          if (imgs.length === 0) {
+            mainGrid.innerHTML =
+              '<p style="margin:0;font-size:0.82rem;color:var(--text-muted);grid-column:1/-1;">ยังไม่ได้เพิ่มรูปตารางเรียน — แตะปุ่ม <strong>"🖼️ เพิ่มรูปตารางเรียน"</strong> เพื่ออัปโหลดรูปตารางเรียนจากมือถือหรือคอมพิวเตอร์</p>';
+          } else {
+            mainGrid.innerHTML = buildCardsHtml();
+          }
+        }
+
+        const uploadGrid = document.getElementById('uploadTabImagesPreview');
+        if (uploadGrid) {
+          uploadGrid.classList.toggle('hidden', imgs.length === 0);
+          uploadGrid.innerHTML = imgs.length > 0 ? buildCardsHtml() : '';
+        }
+
+        [mainGrid, uploadGrid].forEach((container) => {
+          if (!container) return;
+          container.querySelectorAll('[data-view-sched-img]').forEach((btn) => {
+            btn.addEventListener('click', () => openScheduleImageViewer(btn.getAttribute('data-view-sched-img')));
+          });
+          container.querySelectorAll('[data-del-sched-img]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const targetId = btn.getAttribute('data-del-sched-img');
+              state.scheduleImages = state.scheduleImages.filter((x) => x.id !== targetId);
+              saveScheduleImages(state.scheduleImages);
+              if (state.viewingImageId === targetId) closeScheduleImageViewer();
+              renderScheduleSection();
+              showToast('ลบรูปตารางเรียนแล้ว');
+            });
+          });
+        });
+      }
+
       function renderScheduleSection() {
+        renderScheduleImages();
         const totalCount = getTotalClassCount(state.schedule);
         document.getElementById('totalClassCountBadge').textContent = String(totalCount);
 
@@ -7829,7 +8290,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.2 พร้อมโหลด';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.3 พร้อมโหลด';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -7895,6 +8356,7 @@ Script.complete();`;
         [
           'homeWidgetPreviewMount', 'widgetPreviewMount', 'standaloneWidgetMount',
           'weeklyOutfitStrip', 'classListContainer', 'weeklyMatrixGrid',
+          'scheduleImagesGrid', 'uploadTabImagesPreview',
           'peColorPickerGrid', 'colorPickerRow', 'devUsersList', 'toastContainer',
           'todayOutfitArt', 'tomorrowOutfitArt', 'todayChecklist', 'todayClassSummary',
           'tomorrowClassesPreview', 'scheduleDayTabs', 'selectedDayBanner'
@@ -7905,7 +8367,7 @@ Script.complete();`;
 
         // Reset transient modal/session/alert states
         [
-          'classModal', 'authModal', 'installGuideModal',
+          'classModal', 'authModal', 'installGuideModal', 'scheduleImageViewerModal',
           'inAppAlertBanner', 'devAnnouncementBanner', 'devAdminPanel',
           'userSessionChip', 'standaloneWidgetView'
         ].forEach((id) => {
@@ -8405,6 +8867,90 @@ Script.complete();`;
         document.getElementById('openUploadTabBtn')?.addEventListener('click', () => switchTab('upload'));
         document.getElementById('gotoScheduleAfterUploadBtn')?.addEventListener('click', () => switchTab('schedule'));
 
+        const handleScheduleImageFiles = async (fileList, inputEl) => {
+          const files = Array.from(fileList || []).filter((f) => f && f.type?.startsWith('image/'));
+          if (files.length === 0) return;
+          let added = 0;
+          for (const file of files) {
+            try {
+              const dataUrl = await compressScheduleImageFile(file);
+              const cleanTitle = (file.name || '').replace(/\.[^.]+$/, '') || `ตารางเรียน (${state.scheduleImages.length + 1})`;
+              state.scheduleImages = [
+                {
+                  id: `sched-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  title: cleanTitle.slice(0, 48),
+                  dataUrl,
+                  addedAt: new Date().toISOString()
+                },
+                ...state.scheduleImages
+              ].slice(0, 6);
+              added++;
+            } catch { }
+          }
+          if (inputEl) inputEl.value = '';
+          if (added > 0) {
+            saveScheduleImages(state.scheduleImages);
+            renderScheduleSection();
+            showToast(`🖼️ เพิ่มรูปตารางเรียน ${added} รูปเรียบร้อยแล้ว! แตะที่รูปเพื่อขยายดูได้`);
+          } else {
+            showToast('ไม่สามารถอ่านรูปภาพนี้ได้ กรุณาลองเลือกไฟล์ JPG หรือ PNG');
+          }
+        };
+
+        document.getElementById('scheduleTabImageInput')?.addEventListener('change', (e) => {
+          void handleScheduleImageFiles(e.target.files, e.target);
+        });
+        document.getElementById('scheduleCardImageInput')?.addEventListener('change', (e) => {
+          void handleScheduleImageFiles(e.target.files, e.target);
+        });
+        document.getElementById('uploadTabImageInput')?.addEventListener('change', (e) => {
+          void handleScheduleImageFiles(e.target.files, e.target);
+        });
+
+        const imgDropzone = document.getElementById('uploadImageDropzone');
+        if (imgDropzone) {
+          ['dragenter', 'dragover'].forEach((evt) => {
+            imgDropzone.addEventListener(evt, (ev) => {
+              ev.preventDefault();
+              imgDropzone.classList.add('is-dragover');
+            });
+          });
+          ['dragleave', 'drop'].forEach((evt) => {
+            imgDropzone.addEventListener(evt, (ev) => {
+              ev.preventDefault();
+              imgDropzone.classList.remove('is-dragover');
+            });
+          });
+          imgDropzone.addEventListener('drop', (ev) => {
+            void handleScheduleImageFiles(ev.dataTransfer?.files, null);
+          });
+        }
+
+        document.getElementById('classModalSwitchToImageBtn')?.addEventListener('click', () => {
+          closeClassModal();
+          switchTab('schedule');
+          document.getElementById('scheduleTabImageInput')?.click();
+        });
+
+        document.getElementById('closeScheduleViewerBtn')?.addEventListener('click', closeScheduleImageViewer);
+        document.getElementById('viewerDoneBtn')?.addEventListener('click', closeScheduleImageViewer);
+        document.getElementById('scheduleImageViewerModal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'scheduleImageViewerModal') closeScheduleImageViewer();
+        });
+        document.getElementById('viewerDeleteImgBtn')?.addEventListener('click', () => {
+          if (!state.viewingImageId) return;
+          state.scheduleImages = state.scheduleImages.filter((x) => x.id !== state.viewingImageId);
+          saveScheduleImages(state.scheduleImages);
+          closeScheduleImageViewer();
+          renderScheduleSection();
+          showToast('ลบรูปตารางเรียนแล้ว');
+        });
+        document.getElementById('viewerDownloadImgBtn')?.addEventListener('click', () => {
+          const found = state.scheduleImages.find((x) => x.id === state.viewingImageId);
+          if (!found) return;
+          void window.Room210.saveOrDownloadFile(found.dataUrl, `${found.title || 'room-2-10-schedule'}.jpg`, 'image/jpeg');
+        });
+
         document.getElementById('closeClassModalBtn')?.addEventListener('click', closeClassModal);
         document.getElementById('cancelClassModalBtn')?.addEventListener('click', closeClassModal);
         document.getElementById('classModal')?.addEventListener('click', (e) => {
@@ -8415,6 +8961,7 @@ Script.complete();`;
             closeClassModal();
             closeAuthModal();
             closeInstallGuideModal();
+            closeScheduleImageViewer();
           }
         });
 
@@ -9295,6 +9842,12 @@ Script.complete();`;
                 saveSettings(state.settings);
                 changed = true;
               }
+              const imgRow = remote.settingRows.find((r) => r.key === 'schedule_images');
+              if (Array.isArray(imgRow?.value) && imgRow.value.length > 0) {
+                state.scheduleImages = imgRow.value.filter((x) => x && x.dataUrl);
+                saveScheduleImages(state.scheduleImages);
+                changed = true;
+              }
             }
 
             if (remote.latestAnnouncement !== undefined) {
@@ -9378,8 +9931,8 @@ Script.complete();`;
           const kind = ev.detail?.kind;
           clearTimeout(sbPushTimer);
           sbPushTimer = setTimeout(() => {
-            if (kind === 'settings') {
-              void sb.pushSettingsToCloud(state.settings, state.peColors);
+            if (kind === 'settings' || kind === 'schedule_images') {
+              void sb.pushSettingsToCloud(state.settings, state.peColors, state.scheduleImages);
             } else {
               void sb.pushScheduleToCloud(state.schedule, state.outfitMap, THAI_DAYS);
             }
