@@ -3500,7 +3500,7 @@ select {
         <div>
           <div class="install-hero-title">
             <strong>แอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.8</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.9</span>
           </div>
           <p id="installBannerSub">ติดตั้งลงมือถือเพื่อรับแจ้งเตือนตรงเวลา และใช้วิดเจ็ตหน้าจอหลัก</p>
         </div>
@@ -5560,6 +5560,9 @@ select {
         } catch {
           // Ignore storage write failure in restricted contexts
         }
+        try {
+          window.AndroidBridge?.markDailyAlertFired?.(key);
+        } catch { }
       }
 
       function checkScheduledAlerts(now, getState, onInAppBanner) {
@@ -7390,7 +7393,7 @@ Script.complete();`;
           phoneHomeClock.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         }
 
-        if (state.session) {
+        if (!isStandaloneWidgetMode) {
           checkScheduledAlerts(
             now,
             () => ({ settings: state.settings, schedule: state.schedule, outfitMap: state.outfitMap }),
@@ -8057,7 +8060,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.8';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.9';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -8359,8 +8362,10 @@ Script.complete();`;
         if (!bridge || typeof bridge.syncWidgetData !== 'function') return;
         try {
           const firstClasses = {};
+          const classCounts = {};
           for (const d of ALL_DAYS_ORDER) {
             const list = sortClasses(state.schedule[d] || []);
+            classCounts[String(d)] = list.length;
             if (list.length > 0) {
               const first = list[0];
               firstClasses[String(d)] = `${first.startTime || '--:--'} • ${first.subject}${first.room ? ` (${first.room})` : ''}`;
@@ -8368,7 +8373,15 @@ Script.complete();`;
           }
           bridge.syncWidgetData(JSON.stringify({
             outfitMap: state.outfitMap,
-            firstClasses
+            firstClasses,
+            classCounts,
+            settings: {
+              eveningEnabled: Boolean(state.settings.eveningEnabled),
+              eveningTime: state.settings.eveningTime || '18:00',
+              morningEnabled: Boolean(state.settings.morningEnabled),
+              morningTime: state.settings.morningTime || '05:00',
+              includeWeekendAlerts: Boolean(state.settings.includeWeekendAlerts)
+            }
           }));
         } catch { }
       }
@@ -8952,6 +8965,7 @@ Script.complete();`;
             renderHero();
             updateClockAndCountdown();
             renderWidgetStudio();
+            syncAndroidHomeWidget();
             showToast('บันทึกการตั้งค่าแจ้งเตือนแล้ว');
           });
         };
