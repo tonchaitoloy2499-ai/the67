@@ -1,4 +1,4 @@
-const CACHE_NAME = 'room210-outfit-v17';
+const CACHE_NAME = 'room210-outfit-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -28,13 +28,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const isOcrCdn =
-    (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'unpkg.com') &&
-    url.pathname.includes('tesseract');
-  if (url.origin !== self.location.origin && !isOcrCdn) return;
+  const isIconCdn =
+    (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('flaticon-uicons')) ||
+    url.hostname === 'cdn-uicons.flaticon.com';
+  if (url.origin !== self.location.origin && !isIconCdn) return;
   if (url.pathname.endsWith('.apk')) return;
 
-  if (isOcrCdn) {
+  if (isIconCdn) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
