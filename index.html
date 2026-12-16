@@ -3608,7 +3608,7 @@
         <div>
           <div class="install-hero-title">
             <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.4 พร้อมโหลด</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.5 พร้อมโหลด</span>
           </div>
           <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
@@ -4013,16 +4013,16 @@
           </div>
           <div id="scheduleImagesGrid" class="schedule-images-grid"></div>
           <div id="aiScheduleStatusBox" class="upload-preview-box">
-            🤖 <strong>AI อ่านรูปตารางเรียนอัตโนมัติ:</strong> เมื่อเพิ่มรูปตารางเรียน ระบบจะส่งให้ AI (Gemini Vision / Supabase Edge Function) อ่านและเพิ่มวิชาลงตารางให้อัตโนมัติ
+            📖 <strong>อ่านรูปตารางเรียนอัตโนมัติ (ไม่ต้องใช้ API):</strong> เลือกรูปตารางเรียนแล้วระบบจะสแกนหาวัน เวลา และรายวิชาลงแต่ละวันให้อัตโนมัติทันที
           </div>
-          <div id="aiKeySetupBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg-surface);border:1px solid var(--border-soft);">
+          <div id="ocrRawFallbackBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg-surface);border:1px solid var(--border-soft);">
             <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">
-              🔑 <strong>ตั้งค่า AI อ่านรูปตารางเรียน:</strong> ใส่ Gemini API Key ฟรี (จาก <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>) หรือให้แอดมิน Deploy <code>supabase/functions/parse-schedule</code>
+              🔎 <strong>ข้อความที่สแกนได้จากรูปล่าสุด:</strong>
             </div>
+            <pre id="ocrRawTextPreview" style="margin:0;max-height:110px;overflow:auto;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);font-size:0.75rem;white-space:pre-wrap;color:var(--text-primary);"></pre>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input id="aiGeminiKeyInput" type="password" autocomplete="off" placeholder="วาง Gemini API Key (AIza...)" style="flex:1;min-width:180px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-soft);background:var(--bg-subtle);color:var(--text-primary);font-size:0.84rem;" />
-              <button id="saveAiKeyAndRunBtn" class="pill-btn pill-btn-dark" type="button">🤖 บันทึกคีย์ &amp; อ่านรูป</button>
-              <button id="copyAiSchedulePromptBtn" class="ghost-btn" type="button">📋 คัดลอก Prompt AI</button>
+              <button id="openAddClassFromOcrBtn" class="pill-btn pill-btn-dark" type="button">+ เพิ่มวิชาเอง</button>
+              <button id="dismissOcrRawBtn" class="ghost-btn" type="button">ซ่อนข้อความ</button>
             </div>
           </div>
         </div>
@@ -4067,8 +4067,8 @@
 
         <label for="uploadTabImageInput" id="uploadImageDropzone" class="upload-dropzone">
           <span style="font-size:2rem;">🖼️</span>
-          <strong>เพิ่มรูปภาพตารางเรียนได้เลย (แนะนำสำหรับมือถือ)</strong>
-          <span style="font-size:0.82rem;color:var(--text-secondary);">แตะเพื่อเลือกภาพหน้าจอหรือรูปถ่ายตารางเรียน (JPG / PNG / WebP) ย่อและบันทึกให้ดูชัดเต็มจอได้ทันที</span>
+          <strong>เพิ่มรูปภาพตารางเรียนได้เลย (อ่านวิชาลงตารางอัตโนมัติ ไม่ต้องใช้ API)</strong>
+          <span style="font-size:0.82rem;color:var(--text-secondary);">แตะเพื่อเลือกภาพหน้าจอหรือรูปถ่ายตารางเรียน (JPG / PNG / WebP) ระบบจะอ่านวิชาแต่ละวันลงตารางให้อัตโนมัติทันที</span>
           <span class="pill-btn pill-btn-dark">🖼️ เลือกรูปตารางเรียนจากเครื่อง</span>
           <input id="uploadTabImageInput" type="file" accept="image/*" multiple hidden />
         </label>
@@ -7056,23 +7056,6 @@ Script.complete();`;
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_R28AMKuUTqjMT9nkYYpIjw_xmLmrJdJ';
       const SB_SESSION_KEY = 'room210_sb_auth_v1';
       const SB_LAST_ANNOUNCE_KEY = 'room210_sb_last_announce_id_v1';
-      const GEMINI_KEY_STORAGE = 'room210_gemini_api_key_v1';
-
-      function getSavedGeminiKey() {
-        try {
-          return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-        } catch {
-          return '';
-        }
-      }
-
-      function saveGeminiKey(key) {
-        try {
-          const clean = String(key || '').trim();
-          if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
-          else localStorage.removeItem(GEMINI_KEY_STORAGE);
-        } catch { }
-      }
 
       const statusState = {
         reachable: false,
@@ -7393,87 +7376,6 @@ Script.complete();`;
         }
       }
 
-      async function extractScheduleFromImage(dataUrl) {
-        const cleanBase64 = String(dataUrl || '').replace(/^data:image\/[a-zA-Z+]+;base64,/, '');
-        if (!cleanBase64 || cleanBase64.length < 100) {
-          return { ok: false, error: 'รูปภาพไม่สมบูรณ์' };
-        }
-
-        const prompt = [
-          'คุณคือผู้ช่วยอ่านตารางเรียนวิทยาลัยอาชีวศึกษา (ภาษาไทย) จากรูปภาพนี้',
-          'จงแยกวิชาเรียนทั้งหมดออกเป็น JSON ที่ตรงตามโครงสร้างนี้เท่านั้น ห้ามอธิบายเพิ่ม:',
-          '{"schedule":{"1":[{"subject":"ชื่อวิชา","code":"รหัสวิชาหรือว่าง","startTime":"HH:MM","endTime":"HH:MM","room":"ห้องเรียนหรือว่าง","teacher":"ชื่ออาจารย์หรือว่าง","note":""}],"2":[],"3":[],"4":[],"5":[],"6":[],"0":[]}}',
-          'กฎการแปลงวัน: 0=อาทิตย์, 1=จันทร์, 2=อังคาร, 3=พุธ, 4=พฤหัสบดี, 5=ศุกร์, 6=เสาร์',
-          'เวลาต้องเป็นรูปแบบ 24 ชั่วโมง HH:MM เช่น 08:30, 13:00'
-        ].join('\n');
-
-        const apiKey = getSavedGeminiKey();
-        if (apiKey) {
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
-          try {
-            const resp = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrl ? ctrl.signal : undefined,
-                body: JSON.stringify({
-                  contents: [
-                    {
-                      parts: [
-                        { text: prompt },
-                        { inline_data: { mime_type: 'image/jpeg', data: cleanBase64 } }
-                      ]
-                    }
-                  ],
-                  generationConfig: {
-                    responseMimeType: 'application/json',
-                    temperature: 0.1
-                  }
-                })
-              }
-            );
-            const data = await resp.json();
-            if (!resp.ok) {
-              return { ok: false, error: data?.error?.message || `Gemini API error (${resp.status})` };
-            }
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            if (!rawText) return { ok: false, error: 'AI ไม่พบวิชาเรียนในรูปภาพนี้' };
-            return { ok: true, rawText, via: 'gemini-direct' };
-          } catch (err) {
-            return { ok: false, error: err?.message || 'เชื่อมต่อ Gemini API ไม่สำเร็จ' };
-          } finally {
-            if (timer) clearTimeout(timer);
-          }
-        }
-
-        // Fallback: call deployed Supabase Edge Function parse-schedule (no key exposed in client)
-        try {
-          const sess = await getValidAccessToken();
-          const res = await sbFetch('/functions/v1/parse-schedule', {
-            method: 'POST',
-            token: sess?.accessToken || '',
-            timeoutMs: 25000,
-            body: { imageBase64: cleanBase64, mimeType: 'image/jpeg' }
-          });
-          if (res.ok && res.data?.rawText) {
-            return { ok: true, rawText: res.data.rawText, via: 'supabase-edge' };
-          }
-          return {
-            ok: false,
-            needsConfig: true,
-            error: res.data?.error || 'ยังไม่ได้ตั้งค่า Gemini API Key หรือ Supabase Edge Function parse-schedule'
-          };
-        } catch {
-          return {
-            ok: false,
-            needsConfig: true,
-            error: 'ยังไม่ได้ตั้งค่าคีย์ AI (หรือออฟไลน์อยู่)'
-          };
-        }
-      }
-
       function getStatusSummary() {
         const sess = loadCloudSession();
         if (!statusState.reachable) {
@@ -7501,10 +7403,763 @@ Script.complete();`;
         clearCloudAnnouncements,
         pushScheduleToCloud,
         pushSettingsToCloud,
-        getSavedGeminiKey,
-        saveGeminiKey,
-        extractScheduleFromImage,
         getStatusSummary
+      };
+    })();
+
+    /* ===== ocr.js ===== */
+    (() => {
+      'use strict';
+
+      const TESSERACT_CDNS = [
+        'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+      ];
+      let tesseractLoadPromise = null;
+      let ocrWorkerPromise = null;
+      let activeProgressHandler = null;
+      let scanQueue = Promise.resolve();
+
+      function loadScriptTag(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          const timer = setTimeout(() => {
+            s.remove();
+            reject(new Error(`timeout:${src}`));
+          }, 15000);
+          s.onload = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          s.onerror = () => {
+            clearTimeout(timer);
+            s.remove();
+            reject(new Error(`load-failed:${src}`));
+          };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function loadTesseractLibrary() {
+        if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+          return window.Tesseract;
+        }
+        if (!tesseractLoadPromise) {
+          tesseractLoadPromise = (async () => {
+            let lastErr = null;
+            for (const url of TESSERACT_CDNS) {
+              try {
+                await loadScriptTag(url);
+                if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+                  return window.Tesseract;
+                }
+              } catch (err) {
+                lastErr = err;
+              }
+            }
+            tesseractLoadPromise = null;
+            throw lastErr || new Error('ไม่สามารถโหลดตัวอ่าน OCR ได้');
+          })();
+        }
+        return tesseractLoadPromise;
+      }
+
+      async function getOcrWorker(onProgress) {
+        activeProgressHandler = typeof onProgress === 'function' ? onProgress : null;
+        if (!ocrWorkerPromise) {
+          ocrWorkerPromise = (async () => {
+            const TesseractLib = await loadTesseractLibrary();
+            return TesseractLib.createWorker('tha+eng', 1, {
+              logger: (msg) => {
+                if (activeProgressHandler) activeProgressHandler(msg);
+              }
+            });
+          })().catch((err) => {
+            ocrWorkerPromise = null;
+            throw err;
+          });
+        }
+        return ocrWorkerPromise;
+      }
+
+      function loadImageElement(source) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          let objectUrl = '';
+          const cleanup = () => {
+            if (objectUrl) {
+              try { URL.revokeObjectURL(objectUrl); } catch { }
+            }
+          };
+          img.onload = () => {
+            cleanup();
+            resolve(img);
+          };
+          img.onerror = () => {
+            cleanup();
+            reject(new Error('decode-image-failed'));
+          };
+          if (typeof File !== 'undefined' && source instanceof File) {
+            objectUrl = URL.createObjectURL(source);
+            img.src = objectUrl;
+          } else {
+            img.src = String(source || '');
+          }
+        });
+      }
+
+      /** Upscales, pads, and normalizes luminance so colored/dark timetable cells scan clearly. */
+      async function preprocessTimetableCanvas(source) {
+        const img = await loadImageElement(source);
+        const natW = Math.max(1, img.naturalWidth || img.width || 1);
+        const natH = Math.max(1, img.naturalHeight || img.height || 1);
+        const maxSide = Math.max(natW, natH);
+        const targetMax = maxSide < 1200 ? Math.min(2200, maxSide * 2) : Math.min(2400, maxSide);
+        const scale = targetMax / maxSide;
+        const drawW = Math.max(1, Math.round(natW * scale));
+        const drawH = Math.max(1, Math.round(natH * scale));
+        const pad = 24;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = drawW + pad * 2;
+        canvas.height = drawH + pad * 2;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, pad, pad, drawW, drawH);
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imageData.data;
+        const sample = [];
+        for (let i = 0; i < d.length; i += 16) {
+          sample.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        }
+        sample.sort((a, b) => a - b);
+        const median = sample[Math.floor(sample.length * 0.5)] ?? 220;
+        const invert = median < 115;
+        const lo = sample[Math.floor(sample.length * 0.04)] ?? 20;
+        const hi = sample[Math.floor(sample.length * 0.94)] ?? 245;
+        const span = Math.max(40, hi - lo);
+
+        for (let i = 0; i < d.length; i += 4) {
+          let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (invert) lum = 255 - lum;
+          let norm = ((lum - (invert ? 255 - hi : lo)) / span) * 255;
+          if (norm > 210) norm = 255;
+          else if (norm < 55) norm = Math.max(0, norm * 0.65);
+          const v = Math.max(0, Math.min(255, Math.round(norm)));
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+        }
+        ctx.putImageData(imageData, 0, 0);
+        // Ensure outer 24px border stays clean white even when dark-mode screenshots were inverted
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, pad);
+        ctx.fillRect(0, canvas.height - pad, canvas.width, pad);
+        ctx.fillRect(0, 0, pad, canvas.height);
+        ctx.fillRect(canvas.width - pad, 0, pad, canvas.height);
+        return { canvas, imageData: ctx.getImageData(0, 0, canvas.width, canvas.height), width: canvas.width, height: canvas.height };
+      }
+
+      /** Checks whether a vertical table border line separates two text spans in the preprocessed canvas. */
+      function hasVerticalSeparator(imageData, imgW, imgH, xLeft, xRight, yTop, yBottom) {
+        if (!imageData) return false;
+        const xStart = Math.max(0, Math.floor(xLeft) - 2);
+        const xEnd = Math.min(imgW - 1, Math.ceil(xRight) + 2);
+        const yStart = Math.max(0, Math.floor(yTop) + 3);
+        const yEnd = Math.min(imgH - 1, Math.ceil(yBottom) - 3);
+        const rowCount = yEnd - yStart + 1;
+        if (rowCount < 14 || xEnd < xStart) return false;
+
+        const d = imageData.data;
+        const stepY = Math.max(1, Math.floor(rowCount / 36));
+        for (let x = xStart; x <= xEnd; x++) {
+          let dark = 0;
+          let total = 0;
+          for (let y = yStart; y <= yEnd; y += stepY) {
+            const idx = (y * imgW + x) * 4;
+            if (d[idx] < 185) dark++;
+            total++;
+          }
+          if (total > 0 && dark / total >= 0.62) return true;
+        }
+        return false;
+      }
+
+      const DAY_FULL_PATTERNS = [
+        { day: 0, re: /วัน\s*อาทิตย์|อาทิตย์|\bsun(?:day)?\b/i },
+        { day: 1, re: /วัน\s*จันทร์|จันทร์|จันทร|\bmon(?:day)?\b/i },
+        { day: 2, re: /วัน\s*อังคาร|อังคาร|\btue(?:sday)?\b/i },
+        { day: 3, re: /วัน\s*พุธ|\bพุธ\b|\bwed(?:nesday)?\b/i },
+        { day: 4, re: /วัน\s*พฤหัส(?:บดี)?|พฤหัสบดี|พฤหัส|พฤหั|\bthu(?:rsday)?\b/i },
+        { day: 5, re: /วัน\s*ศุกร์|ศุกร์|ศุกร|\bfri(?:day)?\b/i },
+        { day: 6, re: /วัน\s*เสาร์|เสาร์|เสาร|\bsat(?:urday)?\b/i }
+      ];
+
+      const DAY_SHORT_MAP = {
+        'อา': 0, 'อา.': 0,
+        'จ': 1, 'จ.': 1,
+        'อ': 2, 'อ.': 2,
+        'พ': 3, 'พ.': 3,
+        'พฤ': 4, 'พฤ.': 4,
+        'ศ': 5, 'ศ.': 5,
+        'ส': 6, 'ส.': 6
+      };
+
+      function matchDayIndex(rawText, allowShort) {
+        const cleaned = String(rawText || '').replace(/[|[\]()_:;]/g, '').trim();
+        if (!cleaned) return null;
+        for (const p of DAY_FULL_PATTERNS) {
+          if (p.re.test(cleaned)) return p.day;
+        }
+        if (allowShort) {
+          const compact = cleaned.replace(/\s+/g, '');
+          if (compact.length <= 4 && Object.prototype.hasOwnProperty.call(DAY_SHORT_MAP, compact)) {
+            return DAY_SHORT_MAP[compact];
+          }
+        }
+        return null;
+      }
+
+      function normalizeClockDigits(str) {
+        return String(str || '').replace(/([0-9OlIS])[:.;,]([0-9OlIS]{2})/g, (_, a, b) => {
+          const fix = (s) => s.replace(/[Oo]/g, '0').replace(/[Il]/g, '1').replace(/S/g, '5');
+          return `${fix(a)}:${fix(b)}`;
+        });
+      }
+
+      function formatClockHm(hhNum, mmNum) {
+        if (!Number.isInteger(hhNum) || !Number.isInteger(mmNum)) return null;
+        if (hhNum < 6 || hhNum > 22 || mmNum < 0 || mmNum > 59) return null;
+        return `${String(hhNum).padStart(2, '0')}:${String(mmNum).padStart(2, '0')}`;
+      }
+
+      function toMinutes(hm) {
+        const [h, m] = String(hm || '').split(':').map(Number);
+        return (h || 0) * 60 + (m || 0);
+      }
+
+      function addMinutesToHm(hm, delta) {
+        const total = Math.min(23 * 60 + 55, toMinutes(hm) + delta);
+        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+      }
+
+      function parseTimeRangeFromString(str) {
+        const norm = normalizeClockDigits(str);
+        const re = /(\d{1,2})[:.](\d{2})\s*(?:น\.?\s*)?[-–—~ถึงto]+\s*(\d{1,2})[:.](\d{2})/i;
+        const m = norm.match(re);
+        if (!m) return null;
+        const s = formatClockHm(Number(m[1]), Number(m[2]));
+        const e = formatClockHm(Number(m[3]), Number(m[4]));
+        if (!s || !e || toMinutes(e) <= toMinutes(s)) return null;
+        return { startTime: s, endTime: e, matchedText: m[0] };
+      }
+
+      function flattenOcrData(data) {
+        const words = [];
+        const lines = [];
+        const blocks = Array.isArray(data?.blocks) ? data.blocks : [];
+        for (const blk of blocks) {
+          for (const para of blk.paragraphs || []) {
+            for (const ln of para.lines || []) {
+              const lBox = ln.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 };
+              const lWords = [];
+              for (const w of ln.words || []) {
+                const txt = String(w.text || '').trim();
+                const wb = w.bbox || lBox;
+                if (!txt) continue;
+                const item = {
+                  text: txt,
+                  confidence: Number(w.confidence || 0),
+                  x0: wb.x0,
+                  y0: wb.y0,
+                  x1: wb.x1,
+                  y1: wb.y1,
+                  cx: (wb.x0 + wb.x1) / 2,
+                  cy: (wb.y0 + wb.y1) / 2,
+                  h: Math.max(8, wb.y1 - wb.y0)
+                };
+                words.push(item);
+                lWords.push(item);
+              }
+              const lText = String(ln.text || '').trim();
+              if (lText) {
+                lines.push({
+                  text: lText,
+                  x0: lBox.x0,
+                  y0: lBox.y0,
+                  x1: lBox.x1,
+                  y1: lBox.y1,
+                  cx: (lBox.x0 + lBox.x1) / 2,
+                  cy: (lBox.y0 + lBox.y1) / 2,
+                  h: Math.max(10, lBox.y1 - lBox.y0),
+                  words: lWords
+                });
+              }
+            }
+          }
+        }
+        return { words, lines };
+      }
+
+      /** Detects horizontal or vertical time header slots along the primary time axis. */
+      function extractHeaderTimeSlots(words, lines, headerLimit, axis = 'x') {
+        const isHoriz = axis === 'x';
+        const inHeader = (item) => (isHoriz ? item.y0 <= headerLimit : item.x0 <= headerLimit);
+        const coordOf = (b) => (isHoriz ? { a0: b.x0, a1: b.x1, ac: b.cx } : { a0: b.y0, a1: b.y1, ac: b.cy });
+        const slots = [];
+
+        for (const w of words) {
+          if (!inHeader(w)) continue;
+          const rng = parseTimeRangeFromString(w.text);
+          if (rng) {
+            const c = coordOf(w);
+            slots.push({ ...rng, ...c, y1: w.y1, x1: w.x1 });
+          }
+        }
+
+        if (slots.length < 2) {
+          for (const ln of lines) {
+            if (!inHeader(ln) || ln.words.length === 0) continue;
+            const normLine = normalizeClockDigits(ln.text);
+            const re = /(\d{1,2})[:.](\d{2})\s*(?:น\.?\s*)?[-–—~ถึง]+\s*(\d{1,2})[:.](\d{2})/g;
+            let match;
+            while ((match = re.exec(normLine)) !== null) {
+              const s = formatClockHm(Number(match[1]), Number(match[2]));
+              const e = formatClockHm(Number(match[3]), Number(match[4]));
+              if (!s || !e || toMinutes(e) <= toMinutes(s)) continue;
+              const charFracStart = match.index / Math.max(1, normLine.length);
+              const charFracEnd = (match.index + match[0].length) / Math.max(1, normLine.length);
+              const c = coordOf(ln);
+              const span = Math.max(20, c.a1 - c.a0);
+              const a0 = c.a0 + span * charFracStart;
+              const a1 = c.a0 + span * charFracEnd;
+              if (!slots.some((ex) => Math.abs(ex.ac - (a0 + a1) / 2) < 20)) {
+                slots.push({ startTime: s, endTime: e, a0, a1, ac: (a0 + a1) / 2, y1: ln.y1, x1: ln.x1 });
+              }
+            }
+          }
+        }
+
+        if (slots.length < 2) {
+          const ticks = [];
+          for (const w of words) {
+            if (!inHeader(w)) continue;
+            const norm = normalizeClockDigits(w.text);
+            const m = norm.match(/\b(\d{1,2})[:.](\d{2})\b/);
+            if (m) {
+              const hm = formatClockHm(Number(m[1]), Number(m[2]));
+              if (hm) {
+                const c = coordOf(w);
+                if (!ticks.some((t) => t.hm === hm && Math.abs(t.ac - c.ac) < 20)) {
+                  ticks.push({ hm, ...c, cy: w.cy, cx: w.cx, y1: w.y1, x1: w.x1 });
+                }
+              }
+            }
+          }
+          if (isHoriz) {
+            // Pair vertically stacked start/end ticks inside the same header cell (e.g. 08:30 / - 09:30)
+            const used = new Set();
+            for (let i = 0; i < ticks.length; i++) {
+              if (used.has(i)) continue;
+              const topTick = ticks[i];
+              let partnerIdx = -1;
+              for (let j = i + 1; j < ticks.length; j++) {
+                if (used.has(j)) continue;
+                const cand = ticks[j];
+                if (Math.abs(cand.cx - topTick.cx) < 34 && cand.cy > topTick.cy + 4 && toMinutes(cand.hm) > toMinutes(topTick.hm)) {
+                  partnerIdx = j;
+                  break;
+                }
+              }
+              if (partnerIdx !== -1) {
+                const endTick = ticks[partnerIdx];
+                used.add(i);
+                used.add(partnerIdx);
+                slots.push({
+                  startTime: topTick.hm,
+                  endTime: endTick.hm,
+                  a0: Math.min(topTick.a0, endTick.a0),
+                  a1: Math.max(topTick.a1, endTick.a1),
+                  ac: (topTick.ac + endTick.ac) / 2,
+                  y1: endTick.y1,
+                  x1: Math.max(topTick.x1, endTick.x1)
+                });
+              }
+            }
+          }
+          if (slots.length < 2) {
+            ticks.sort((a, b) => a.ac - b.ac);
+            for (let i = 0; i < ticks.length - 1; i++) {
+              const cur = ticks[i];
+              const nxt = ticks[i + 1];
+              if (toMinutes(nxt.hm) > toMinutes(cur.hm) && nxt.ac - cur.ac > 18) {
+                slots.push({
+                  startTime: cur.hm,
+                  endTime: nxt.hm,
+                  a0: cur.a0,
+                  a1: nxt.a1,
+                  ac: (cur.a0 + nxt.a1) / 2,
+                  y1: Math.max(cur.y1 || 0, nxt.y1 || 0),
+                  x1: Math.max(cur.x1 || 0, nxt.x1 || 0)
+                });
+              }
+            }
+          }
+        }
+
+        slots.sort((a, b) => a.ac - b.ac);
+        return slots;
+      }
+
+      /** Groups row words horizontally into sub-lines separated by large gaps or table vertical lines, then stacks into cells. */
+      function clusterWordsIntoCells(rowWords, bandTop, bandBottom, imageData, imgW, imgH) {
+        if (!rowWords.length) return [];
+        const sortedByY = [...rowWords].sort((a, b) => a.cy - b.cy || a.x0 - b.x0);
+        const subLines = [];
+        for (const w of sortedByY) {
+          const last = subLines[subLines.length - 1];
+          if (last && Math.abs(w.cy - last.cy) <= Math.max(12, last.avgH * 0.65)) {
+            last.words.push(w);
+            last.cy = (last.cy * (last.words.length - 1) + w.cy) / last.words.length;
+            last.avgH = (last.avgH * (last.words.length - 1) + w.h) / last.words.length;
+          } else {
+            subLines.push({ cy: w.cy, avgH: w.h, words: [w] });
+          }
+        }
+
+        const runs = [];
+        for (const sl of subLines) {
+          sl.words.sort((a, b) => a.x0 - b.x0);
+          let cur = null;
+          for (const w of sl.words) {
+            if (!cur) {
+              cur = { words: [w], x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1, cy: w.cy };
+              continue;
+            }
+            const gap = w.x0 - cur.x1;
+            const splitByGap = gap > Math.max(26, sl.avgH * 1.6);
+            const splitByBorder = gap > 6 && hasVerticalSeparator(
+              imageData,
+              imgW,
+              imgH,
+              cur.x1,
+              w.x0,
+              Math.max(bandTop, Math.min(cur.y0, w.y0) - 6),
+              Math.min(bandBottom, Math.max(cur.y1, w.y1) + 6)
+            );
+            if (splitByGap || splitByBorder) {
+              runs.push(cur);
+              cur = { words: [w], x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1, cy: w.cy };
+            } else {
+              cur.words.push(w);
+              cur.x0 = Math.min(cur.x0, w.x0);
+              cur.x1 = Math.max(cur.x1, w.x1);
+              cur.y0 = Math.min(cur.y0, w.y0);
+              cur.y1 = Math.max(cur.y1, w.y1);
+            }
+          }
+          if (cur) runs.push(cur);
+        }
+
+        const cells = [];
+        for (const run of runs) {
+          const runText = run.words.map((w) => w.text).join(' ').trim();
+          if (!runText) continue;
+          const runHasCode = /\b\d{4,5}\s*[-–]\s*\d{3,4}\b/.test(runText);
+          let targetCell = null;
+          for (const cell of cells) {
+            const overlap = Math.min(cell.x1, run.x1) - Math.max(cell.x0, run.x0);
+            const minW = Math.max(12, Math.min(cell.x1 - cell.x0, run.x1 - run.x0));
+            const alignedX = overlap / minW >= 0.25 || Math.abs(cell.x0 - run.x0) <= 24;
+            const closeY = run.y0 - cell.y1 <= Math.max(22, (run.y1 - run.y0) * 1.45);
+            const splitCode = runHasCode && /\b\d{4,5}\s*[-–]\s*\d{3,4}\b/.test(cell.lines.join(' '));
+            if (alignedX && closeY && !splitCode) {
+              const midA = (cell.x0 + cell.x1) / 2;
+              const midB = (run.x0 + run.x1) / 2;
+              const sepV = Math.abs(midA - midB) > 28 && hasVerticalSeparator(
+                imageData,
+                imgW,
+                imgH,
+                Math.min(midA, midB),
+                Math.max(midA, midB),
+                cell.y0,
+                run.y1
+              );
+              if (!sepV) {
+                targetCell = cell;
+                break;
+              }
+            }
+          }
+          if (targetCell) {
+            targetCell.lines.push(runText);
+            targetCell.x0 = Math.min(targetCell.x0, run.x0);
+            targetCell.x1 = Math.max(targetCell.x1, run.x1);
+            targetCell.y0 = Math.min(targetCell.y0, run.y0);
+            targetCell.y1 = Math.max(targetCell.y1, run.y1);
+          } else {
+            cells.push({
+              lines: [runText],
+              x0: run.x0,
+              x1: run.x1,
+              y0: run.y0,
+              y1: run.y1
+            });
+          }
+        }
+        return cells;
+      }
+
+      const NOISE_CELL_RE = /^(?:พัก|พักเที่ยง|พักกลางวัน|พักเบรก|lunch|break|เข้าแถว|กิจกรรมหน้าเสาธง)$/i;
+
+      function buildClassFromCellText(rawCellText, spanStart, spanEnd, timeSlots, fallbackIdx) {
+        const raw = String(rawCellText || '').replace(/[|_=~]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!raw || raw.length < 2) return null;
+        if (NOISE_CELL_RE.test(raw) || /พักกลางวัน|พักเที่ยง/.test(raw)) return null;
+        if (/^[0-9\s:.\-\/]+$/.test(raw)) return null;
+
+        let text = raw;
+        let inlineRange = parseTimeRangeFromString(text);
+        if (inlineRange) {
+          text = text.replace(inlineRange.matchedText, ' ').trim();
+        }
+
+        let code = '';
+        const codeMatch = text.match(/\b(\d{4,5})\s*[-–]\s*(\d{3,4})\b/);
+        if (codeMatch) {
+          code = `${codeMatch[1]}-${codeMatch[2]}`;
+          text = text.replace(codeMatch[0], ' ').trim();
+        }
+
+        let teacher = '';
+        const teacherMatch = text.match(/(?:อ\.|อาจารย์|ครู|ดร\.|ผศ\.)\s*[ก-๙A-Za-z.]{2,24}(?:\s+[ก-๙A-Za-z.]{2,18})?/);
+        if (teacherMatch) {
+          teacher = teacherMatch[0].trim();
+          text = text.replace(teacherMatch[0], ' ').trim();
+        }
+
+        let room = '';
+        const roomMatch = text.match(/(?:ห้องเรียน|ห้อง|room|rm\.?|lab)\s*[:.]?\s*([ก-๙A-Za-z0-9\/-]{2,14})/i);
+        if (roomMatch) {
+          room = roomMatch[1].trim();
+          text = text.replace(roomMatch[0], ' ').trim();
+        } else {
+          const tailRoom = text.match(/(?:^|\s)((?:R|B|LAB)?\d{3,4}[A-Za-z]?)$/i);
+          if (tailRoom && text.replace(tailRoom[0], '').trim().length >= 3) {
+            room = tailRoom[1].trim();
+            text = text.replace(tailRoom[0], ' ').trim();
+          }
+        }
+
+        let subject = text.replace(/^[\s.,\-:/()]+|[\s.,\-:/()]+$/g, '').replace(/\s+/g, ' ').trim();
+        if (!subject || subject.length < 2) {
+          if (!code) return null;
+          subject = `วิชา ${code}`;
+        }
+        if (/^[0-9.,\-\s]+$/.test(subject) || !/[ก-๙A-Za-z]/.test(subject)) return null;
+
+        let startTime = inlineRange?.startTime || '';
+        let endTime = inlineRange?.endTime || '';
+        if (!startTime && Array.isArray(timeSlots) && timeSlots.length > 0) {
+          const overlapped = timeSlots.filter((s) => s.a1 >= spanStart + 8 && s.a0 <= spanEnd - 8);
+          if (overlapped.length > 0) {
+            startTime = overlapped[0].startTime;
+            endTime = overlapped[overlapped.length - 1].endTime;
+          } else {
+            const center = (spanStart + spanEnd) / 2;
+            let best = timeSlots[0];
+            let bestDist = Math.abs(center - best.ac);
+            for (const s of timeSlots) {
+              const d = Math.abs(center - s.ac);
+              if (d < bestDist) {
+                bestDist = d;
+                best = s;
+              }
+            }
+            startTime = best.startTime;
+            endTime = best.endTime;
+          }
+        }
+        if (!startTime) {
+          const baseMin = 8 * 60 + 30 + fallbackIdx * 60;
+          startTime = `${String(Math.floor(baseMin / 60)).padStart(2, '0')}:${String(baseMin % 60).padStart(2, '0')}`;
+          endTime = addMinutesToHm(startTime, 120);
+        }
+
+        return {
+          subject: subject.slice(0, 80),
+          code: code.slice(0, 30),
+          startTime,
+          endTime,
+          room: room.slice(0, 50),
+          teacher: teacher.slice(0, 50),
+          note: ''
+        };
+      }
+
+      /** Parses Tesseract block/line geometry into a Room 2/10 schedule structure. */
+      function parseTimetableFromOcrData(data, imgWidth, imgHeight, imageData) {
+        const { data: dataHelper } = window.Room210;
+        const schedule = dataHelper.createEmptySchedule();
+        const { words, lines } = flattenOcrData(data);
+        const rawText = String(data?.text || '').trim();
+
+        const findDayAnchors = (filterFn) => {
+          const found = new Map();
+          for (const ln of lines) {
+            if (!filterFn(ln)) continue;
+            const dIdx = matchDayIndex(ln.text, ln.cx < imgWidth * 0.22);
+            if (dIdx !== null && !found.has(dIdx)) {
+              found.set(dIdx, { day: dIdx, x0: ln.x0, y0: ln.y0, x1: ln.x1, y1: ln.y1, cx: ln.cx, cy: ln.cy });
+            }
+          }
+          for (const w of words) {
+            if (!filterFn(w)) continue;
+            const dIdx = matchDayIndex(w.text, w.cx < imgWidth * 0.16);
+            if (dIdx !== null && !found.has(dIdx)) {
+              found.set(dIdx, { day: dIdx, x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, cx: w.cx, cy: w.cy });
+            }
+          }
+          return Array.from(found.values());
+        };
+
+        // Mode 1: Horizontal Day Rows (most common Thai timetable: days on left, times across top)
+        const rowDayAnchors = findDayAnchors((item) => item.cx < imgWidth * 0.36).sort((a, b) => a.cy - b.cy);
+        let method = 'grid-rows';
+
+        if (rowDayAnchors.length >= 2) {
+          const avgRowH = rowDayAnchors.length > 1
+            ? (rowDayAnchors[rowDayAnchors.length - 1].cy - rowDayAnchors[0].cy) / (rowDayAnchors.length - 1)
+            : imgHeight * 0.14;
+          const headerScanLimitY = Math.max(imgHeight * 0.08, rowDayAnchors[0].y0 - 4);
+          const timeSlots = extractHeaderTimeSlots(words, lines, headerScanLimitY, 'x');
+          const headerBottomY = timeSlots.length > 0
+            ? Math.max(...timeSlots.map((s) => Number(s.y1 || 0))) + 4
+            : Math.max(0, rowDayAnchors[0].cy - avgRowH * 0.5);
+          const dayColMaxX = Math.max(...rowDayAnchors.map((a) => a.x1)) + 8;
+
+          for (let i = 0; i < rowDayAnchors.length; i++) {
+            const cur = rowDayAnchors[i];
+            const bandTop = i === 0
+              ? Math.min(cur.y0 - 4, Math.max(headerBottomY, cur.cy - avgRowH * 0.5))
+              : (rowDayAnchors[i - 1].cy + cur.cy) / 2;
+            const bandBottom = i === rowDayAnchors.length - 1
+              ? Math.min(imgHeight, cur.y1 + avgRowH * 0.58)
+              : (cur.cy + rowDayAnchors[i + 1].cy) / 2;
+
+            const rowWords = words.filter((w) => w.cy >= bandTop && w.cy <= bandBottom && w.cx > dayColMaxX);
+            const cells = clusterWordsIntoCells(rowWords, bandTop, bandBottom, imageData, imgWidth, imgHeight);
+            cells.sort((a, b) => a.x0 - b.x0);
+            cells.forEach((cell, idx) => {
+              const cls = buildClassFromCellText(cell.lines.join(' '), cell.x0, cell.x1, timeSlots, idx);
+              if (cls) schedule[cur.day].push(cls);
+            });
+          }
+        } else {
+          // Mode 2: Vertical Day Columns (days across top header, times down left column)
+          const colDayAnchors = findDayAnchors((item) => item.cy < imgHeight * 0.35).sort((a, b) => a.cx - b.cx);
+          if (colDayAnchors.length >= 2) {
+            method = 'grid-cols';
+            const timeLimitX = Math.max(imgWidth * 0.12, colDayAnchors[0].x0 - 8);
+            const timeSlots = extractHeaderTimeSlots(words, lines, timeLimitX + 12, 'y');
+            const headerMaxY = Math.max(...colDayAnchors.map((a) => a.y1)) + 8;
+
+            for (let i = 0; i < colDayAnchors.length; i++) {
+              const cur = colDayAnchors[i];
+              const colLeft = i === 0 ? Math.max(timeLimitX, cur.x0 - 40) : (colDayAnchors[i - 1].cx + cur.cx) / 2;
+              const colRight = i === colDayAnchors.length - 1 ? imgWidth : (cur.cx + colDayAnchors[i + 1].cx) / 2;
+              const colWords = words.filter((w) => w.cx >= colLeft && w.cx <= colRight && w.cy > headerMaxY);
+
+              // Group vertically inside the column into distinct time cells
+              const colSorted = [...colWords].sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+              const groups = [];
+              for (const w of colSorted) {
+                const prev = groups[groups.length - 1];
+                if (prev && w.y0 - prev.y1 <= Math.max(24, w.h * 1.4)) {
+                  prev.words.push(w);
+                  prev.y1 = Math.max(prev.y1, w.y1);
+                } else {
+                  groups.push({ words: [w], y0: w.y0, y1: w.y1 });
+                }
+              }
+              groups.forEach((g, idx) => {
+                const txt = g.words.map((w) => w.text).join(' ');
+                const cls = buildClassFromCellText(txt, g.y0, g.y1, timeSlots, idx);
+                if (cls) schedule[cur.day].push(cls);
+              });
+            }
+          } else {
+            // Mode 3: Line-by-Line List Fallback
+            method = 'text-lines';
+            let activeDay = null;
+            const orderedLines = [...lines].sort((a, b) => a.y0 - b.y0);
+            for (const ln of orderedLines) {
+              const dIdx = matchDayIndex(ln.text, false);
+              if (dIdx !== null) {
+                activeDay = dIdx;
+                const cleanedRest = ln.text.replace(/(?:วัน\s*)?(?:จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)/i, '').trim();
+                const clsSame = buildClassFromCellText(cleanedRest, ln.x0, ln.x1, [], schedule[activeDay].length);
+                if (clsSame) schedule[activeDay].push(clsSame);
+                continue;
+              }
+              if (activeDay !== null) {
+                const cls = buildClassFromCellText(ln.text, ln.x0, ln.x1, [], schedule[activeDay].length);
+                if (cls) schedule[activeDay].push(cls);
+              }
+            }
+          }
+        }
+
+        const normalizedJson = dataHelper.parseUploadedScheduleJson({ schedule });
+        return {
+          ...normalizedJson,
+          rawText,
+          method
+        };
+      }
+
+      async function recognizeTimetableImage(source, onProgress) {
+        const task = scanQueue.then(async () => {
+          try {
+            if (onProgress) onProgress({ statusText: 'กำลังเตรียมความคมชัดของรูปภาพ...', progress: 0.1 });
+            const pre = await preprocessTimetableCanvas(source);
+            if (onProgress) onProgress({ statusText: 'กำลังโหลดตัวอ่านตารางเรียนภาษาไทย (ไม่ต้องใช้ API)...', progress: 0.2 });
+
+            const worker = await getOcrWorker((msg) => {
+              if (!onProgress || !msg) return;
+              const pct = typeof msg.progress === 'number' ? Math.round(msg.progress * 100) : 0;
+              if (msg.status === 'recognizing text') {
+                onProgress({ statusText: `กำลังอ่านตารางเรียนจากรูป (${pct}%)...`, progress: 0.4 + (msg.progress || 0) * 0.5 });
+              } else if (msg.status) {
+                onProgress({ statusText: `กำลังเตรียมระบบอ่านภาษาไทย (${pct}%)...`, progress: 0.25 });
+              }
+            });
+
+            const { data } = await worker.recognize(pre.canvas, {}, { blocks: true });
+            const parsed = parseTimetableFromOcrData(data, pre.width, pre.height, pre.imageData);
+            if (onProgress) onProgress({ statusText: 'ประมวลผลรายวิชาเสร็จแล้ว', progress: 1 });
+            return { ok: true, parsed, rawText: parsed.rawText || '', method: parsed.method };
+          } catch (err) {
+            return {
+              ok: false,
+              error: err?.message || 'ไม่สามารถสแกนรูปได้ (ตรวจสอบอินเทอร์เน็ตสำหรับโหลดตัวอ่านครั้งแรก)'
+            };
+          }
+        });
+        scanQueue = task.catch(() => {});
+        return task;
+      }
+
+      window.Room210 = window.Room210 || {};
+      window.Room210.ocr = {
+        recognizeTimetableImage,
+        parseTimetableFromOcrData
       };
     })();
 
@@ -7977,7 +8632,7 @@ Script.complete();`;
             <div class="schedule-img-meta">
               <span class="schedule-img-title">${escapeHtml(item.title || 'ตารางเรียน')}</span>
               <div style="display:flex;gap:4px;flex-shrink:0;">
-                <button type="button" class="mini-pill-btn" data-ai-sched-img="${escapeHtml(item.id)}" title="ให้ AI อ่านและเพิ่มวิชาจากรูปนี้">🤖 อ่านวิชา</button>
+                <button type="button" class="mini-pill-btn" data-ai-sched-img="${escapeHtml(item.id)}" title="สแกนอ่านและเพิ่มวิชาจากรูปนี้ลงตาราง">🔍 สแกนวิชา</button>
                 <button type="button" class="ghost-btn danger-text" style="padding:3px 8px;font-size:0.74rem;" data-del-sched-img="${escapeHtml(item.id)}">ลบ</button>
               </div>
             </div>
@@ -8414,7 +9069,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.4 พร้อมโหลด';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.5 พร้อมโหลด';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -9019,89 +9674,66 @@ Script.complete();`;
           return addedCount;
         };
 
-        async function runAiExtractOnImage(imageItem) {
+        async function runAiExtractOnImage(imageItem, rawSourceFile = null) {
+          const ocr = window.Room210?.ocr;
           const aiStatus = document.getElementById('aiScheduleStatusBox');
-          const keyBox = document.getElementById('aiKeySetupBox');
-          if (!sb || !imageItem?.dataUrl) return;
+          const rawBox = document.getElementById('ocrRawFallbackBox');
+          const rawPreview = document.getElementById('ocrRawTextPreview');
+          const source = rawSourceFile || imageItem?.dataUrl;
+          if (!ocr || !source) return;
+
+          rawBox?.classList.add('hidden');
           if (aiStatus) {
-            aiStatus.innerHTML = `⏳ <strong>AI กำลังอ่านตารางเรียนจากรูป "${escapeHtml(imageItem.title)}"...</strong>`;
+            aiStatus.innerHTML = `⏳ <strong>กำลังสแกนอ่านตารางเรียนจากรูป "${escapeHtml(imageItem.title)}"...</strong> (ไม่ต้องใช้ API)`;
           }
-          const aiRes = await sb.extractScheduleFromImage(imageItem.dataUrl);
-          if (!aiRes.ok) {
-            if (aiRes.needsConfig) {
-              keyBox?.classList.remove('hidden');
-              if (aiStatus) {
-                aiStatus.innerHTML = '🔑 <strong>บันทึกรูปแล้ว!</strong> หากต้องการให้ AI เพิ่มวิชาอัตโนมัติ ให้ใส่ Gemini API Key ด้านล่าง (หรือกด <strong>"📋 คัดลอก Prompt AI"</strong>)';
-              }
-              showToast('บันทึกรูปแล้ว — ใส่ Gemini Key ด้านล่างเพื่อให้ AI เพิ่มวิชาอัตโนมัติ');
-            } else {
-              if (aiStatus) {
-                aiStatus.innerHTML = `⚠️ <strong>AI อ่านรูปไม่สำเร็จ:</strong> ${escapeHtml(aiRes.error || 'เกิดข้อผิดพลาด')}`;
-              }
-              showToast(aiRes.error || 'AI อ่านรูปไม่สำเร็จ');
+
+          const res = await ocr.recognizeTimetableImage(source, (prog) => {
+            if (aiStatus && prog?.statusText) {
+              aiStatus.innerHTML = `⏳ <strong>${escapeHtml(prog.statusText)}</strong>`;
             }
+          });
+
+          if (!res.ok) {
+            if (aiStatus) {
+              aiStatus.innerHTML = `⚠️ <strong>สแกนรูปไม่สำเร็จ:</strong> ${escapeHtml(res.error || 'เกิดข้อผิดพลาด')}`;
+            }
+            showToast(res.error || 'สแกนรูปตารางเรียนไม่สำเร็จ');
             return;
           }
 
-          const parsed = parseUploadedScheduleJson(aiRes.rawText);
-          if (!parsed.ok || parsed.classCount === 0) {
+          const parsed = res.parsed;
+          if (!parsed?.ok || parsed.classCount === 0) {
             if (aiStatus) {
-              aiStatus.innerHTML = `⚠️ AI อ่านข้อมูลจากรูปไม่พบรายวิชา (${escapeHtml(parsed.error || 'ลองใช้รูปที่ชัดขึ้น')})`;
+              aiStatus.innerHTML = '⚠️ <strong>บันทึกรูปแล้ว แต่ระบบสแกนยังไม่พบรายวิชาที่ชัดเจน</strong> (ลองครอปเฉพาะตารางให้ชัดขึ้น หรือกดดูข้อความที่สแกนได้ด้านล่าง)';
             }
-            showToast('AI ไม่พบรายวิชาที่ชัดเจนในรูปนี้');
+            if (rawPreview && res.rawText) {
+              rawPreview.textContent = res.rawText;
+              rawBox?.classList.remove('hidden');
+            }
+            showToast('ยังไม่พบรายวิชาชัดเจนในรูป ลองดูข้อความสแกนหรือเพิ่มวิชาเอง');
             return;
           }
 
           const addedCount = mergeExtractedSchedule(parsed);
-          keyBox?.classList.add('hidden');
           renderAll();
 
           let cloudMsg = '';
-          if (state.session?.role === 'admin') {
+          if (sb && state.session?.role === 'admin') {
             const syncRes = await sb.pushScheduleToCloud(state.schedule, state.outfitMap, THAI_DAYS);
             if (syncRes?.synced) cloudMsg = ' • ☁️ ซิงค์ขึ้น Supabase แล้ว';
           }
 
           if (aiStatus) {
-            aiStatus.innerHTML = `✅ <strong>AI อ่านรูปและเพิ่มวิชาเข้าตารางสำเร็จ!</strong> เพิ่มใหม่ <strong>${addedCount} วิชา</strong> (พบในรูป ${parsed.classCount} วิชา: ${escapeHtml(parsed.daySummary)})${cloudMsg}`;
+            aiStatus.innerHTML = `✅ <strong>อ่านรูปและเพิ่มวิชาลงแต่ละวันอัตโนมัติแล้ว!</strong> เพิ่มใหม่ <strong>${addedCount} วิชา</strong> (สแกนพบ ${parsed.classCount} วิชา: ${escapeHtml(parsed.daySummary)})${cloudMsg}`;
           }
-          showToast(`🤖 AI เพิ่มวิชาจากรูปเข้าตาราง ${addedCount} วิชาเรียบร้อยแล้ว!`);
+          showToast(`📖 อ่านรูปตารางเรียนสำเร็จ! เพิ่ม ${addedCount} วิชาลงตารางแล้ว`);
         }
 
-        const aiKeyInput = document.getElementById('aiGeminiKeyInput');
-        if (aiKeyInput && sb) {
-          const existingKey = sb.getSavedGeminiKey();
-          if (existingKey) aiKeyInput.value = existingKey;
-        }
-
-        document.getElementById('saveAiKeyAndRunBtn')?.addEventListener('click', () => {
-          if (!sb) return;
-          const keyVal = document.getElementById('aiGeminiKeyInput')?.value?.trim() || '';
-          if (!keyVal) {
-            showToast('กรุณาวาง Gemini API Key ก่อนครับ');
-            return;
-          }
-          sb.saveGeminiKey(keyVal);
-          showToast('บันทึก Gemini API Key แล้ว กำลังให้ AI อ่านรูป...');
-          const latest = state.scheduleImages[0];
-          if (latest) {
-            void runAiExtractOnImage(latest);
-          } else {
-            document.getElementById('aiKeySetupBox')?.classList.add('hidden');
-          }
+        document.getElementById('openAddClassFromOcrBtn')?.addEventListener('click', () => {
+          openClassModal(null, state.selectedDay);
         });
-
-        document.getElementById('copyAiSchedulePromptBtn')?.addEventListener('click', async () => {
-          const promptText = [
-            'ช่วยอ่านรูปตารางเรียนนี้แล้วแปลงเป็น JSON รูปแบบนี้ให้หน่อย (0=อาทิตย์,1=จันทร์,2=อังคาร,3=พุธ,4=พฤหัส,5=ศุกร์,6=เสาร์):',
-            '{"schedule":{"1":[{"subject":"ชื่อวิชา","code":"รหัสวิชา","startTime":"08:30","endTime":"10:30","room":"ห้อง","teacher":"อาจารย์"}]}}'
-          ].join('\n');
-          try {
-            await navigator.clipboard.writeText(promptText);
-            showToast('📋 คัดลอก Prompt แล้ว! ส่งรูปพร้อมข้อความนี้ใน ChatGPT/Gemini แล้วเอา JSON มาวางที่แท็บอัพโหลดได้เลย');
-          } catch {
-            window.prompt('คัดลอก Prompt นี้:', promptText);
-          }
+        document.getElementById('dismissOcrRawBtn')?.addEventListener('click', () => {
+          document.getElementById('ocrRawFallbackBox')?.classList.add('hidden');
         });
 
         const handleScheduleImageFiles = async (fileList, inputEl) => {
@@ -9109,6 +9741,7 @@ Script.complete();`;
           if (files.length === 0) return;
           let added = 0;
           let latestAdded = null;
+          let latestFile = null;
           for (const file of files) {
             try {
               const dataUrl = await compressScheduleImageFile(file);
@@ -9120,7 +9753,10 @@ Script.complete();`;
                 addedAt: new Date().toISOString()
               };
               state.scheduleImages = [newItem, ...state.scheduleImages].slice(0, 6);
-              if (!latestAdded) latestAdded = newItem;
+              if (!latestAdded) {
+                latestAdded = newItem;
+                latestFile = file;
+              }
               added++;
             } catch { }
           }
@@ -9128,9 +9764,9 @@ Script.complete();`;
           if (added > 0) {
             saveScheduleImages(state.scheduleImages);
             renderScheduleSection();
-            showToast(`🖼️ เพิ่มรูปตารางเรียน ${added} รูปแล้ว! กำลังให้ AI อ่านเพิ่มวิชาอัตโนมัติ...`);
+            showToast(`🖼️ เพิ่มรูปตารางเรียน ${added} รูปแล้ว! กำลังอ่านวิชาลงตารางอัตโนมัติ...`);
             if (latestAdded) {
-              void runAiExtractOnImage(latestAdded);
+              void runAiExtractOnImage(latestAdded, latestFile);
             }
           } else {
             showToast('ไม่สามารถอ่านรูปภาพนี้ได้ กรุณาลองเลือกไฟล์ JPG หรือ PNG');
