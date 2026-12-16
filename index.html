@@ -3608,7 +3608,7 @@
         <div>
           <div class="install-hero-title">
             <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.3 พร้อมโหลด</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.4 พร้อมโหลด</span>
           </div>
           <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
@@ -4012,6 +4012,19 @@
             </label>
           </div>
           <div id="scheduleImagesGrid" class="schedule-images-grid"></div>
+          <div id="aiScheduleStatusBox" class="upload-preview-box">
+            🤖 <strong>AI อ่านรูปตารางเรียนอัตโนมัติ:</strong> เมื่อเพิ่มรูปตารางเรียน ระบบจะส่งให้ AI (Gemini Vision / Supabase Edge Function) อ่านและเพิ่มวิชาลงตารางให้อัตโนมัติ
+          </div>
+          <div id="aiKeySetupBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg-surface);border:1px solid var(--border-soft);">
+            <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">
+              🔑 <strong>ตั้งค่า AI อ่านรูปตารางเรียน:</strong> ใส่ Gemini API Key ฟรี (จาก <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>) หรือให้แอดมิน Deploy <code>supabase/functions/parse-schedule</code>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="aiGeminiKeyInput" type="password" autocomplete="off" placeholder="วาง Gemini API Key (AIza...)" style="flex:1;min-width:180px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-soft);background:var(--bg-subtle);color:var(--text-primary);font-size:0.84rem;" />
+              <button id="saveAiKeyAndRunBtn" class="pill-btn pill-btn-dark" type="button">🤖 บันทึกคีย์ &amp; อ่านรูป</button>
+              <button id="copyAiSchedulePromptBtn" class="ghost-btn" type="button">📋 คัดลอก Prompt AI</button>
+            </div>
+          </div>
         </div>
 
         <div id="scheduleDailyContainer">
@@ -7043,6 +7056,23 @@ Script.complete();`;
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_R28AMKuUTqjMT9nkYYpIjw_xmLmrJdJ';
       const SB_SESSION_KEY = 'room210_sb_auth_v1';
       const SB_LAST_ANNOUNCE_KEY = 'room210_sb_last_announce_id_v1';
+      const GEMINI_KEY_STORAGE = 'room210_gemini_api_key_v1';
+
+      function getSavedGeminiKey() {
+        try {
+          return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+        } catch {
+          return '';
+        }
+      }
+
+      function saveGeminiKey(key) {
+        try {
+          const clean = String(key || '').trim();
+          if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
+        } catch { }
+      }
 
       const statusState = {
         reachable: false,
@@ -7363,6 +7393,87 @@ Script.complete();`;
         }
       }
 
+      async function extractScheduleFromImage(dataUrl) {
+        const cleanBase64 = String(dataUrl || '').replace(/^data:image\/[a-zA-Z+]+;base64,/, '');
+        if (!cleanBase64 || cleanBase64.length < 100) {
+          return { ok: false, error: 'รูปภาพไม่สมบูรณ์' };
+        }
+
+        const prompt = [
+          'คุณคือผู้ช่วยอ่านตารางเรียนวิทยาลัยอาชีวศึกษา (ภาษาไทย) จากรูปภาพนี้',
+          'จงแยกวิชาเรียนทั้งหมดออกเป็น JSON ที่ตรงตามโครงสร้างนี้เท่านั้น ห้ามอธิบายเพิ่ม:',
+          '{"schedule":{"1":[{"subject":"ชื่อวิชา","code":"รหัสวิชาหรือว่าง","startTime":"HH:MM","endTime":"HH:MM","room":"ห้องเรียนหรือว่าง","teacher":"ชื่ออาจารย์หรือว่าง","note":""}],"2":[],"3":[],"4":[],"5":[],"6":[],"0":[]}}',
+          'กฎการแปลงวัน: 0=อาทิตย์, 1=จันทร์, 2=อังคาร, 3=พุธ, 4=พฤหัสบดี, 5=ศุกร์, 6=เสาร์',
+          'เวลาต้องเป็นรูปแบบ 24 ชั่วโมง HH:MM เช่น 08:30, 13:00'
+        ].join('\n');
+
+        const apiKey = getSavedGeminiKey();
+        if (apiKey) {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
+          try {
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl ? ctrl.signal : undefined,
+                body: JSON.stringify({
+                  contents: [
+                    {
+                      parts: [
+                        { text: prompt },
+                        { inline_data: { mime_type: 'image/jpeg', data: cleanBase64 } }
+                      ]
+                    }
+                  ],
+                  generationConfig: {
+                    responseMimeType: 'application/json',
+                    temperature: 0.1
+                  }
+                })
+              }
+            );
+            const data = await resp.json();
+            if (!resp.ok) {
+              return { ok: false, error: data?.error?.message || `Gemini API error (${resp.status})` };
+            }
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!rawText) return { ok: false, error: 'AI ไม่พบวิชาเรียนในรูปภาพนี้' };
+            return { ok: true, rawText, via: 'gemini-direct' };
+          } catch (err) {
+            return { ok: false, error: err?.message || 'เชื่อมต่อ Gemini API ไม่สำเร็จ' };
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        }
+
+        // Fallback: call deployed Supabase Edge Function parse-schedule (no key exposed in client)
+        try {
+          const sess = await getValidAccessToken();
+          const res = await sbFetch('/functions/v1/parse-schedule', {
+            method: 'POST',
+            token: sess?.accessToken || '',
+            timeoutMs: 25000,
+            body: { imageBase64: cleanBase64, mimeType: 'image/jpeg' }
+          });
+          if (res.ok && res.data?.rawText) {
+            return { ok: true, rawText: res.data.rawText, via: 'supabase-edge' };
+          }
+          return {
+            ok: false,
+            needsConfig: true,
+            error: res.data?.error || 'ยังไม่ได้ตั้งค่า Gemini API Key หรือ Supabase Edge Function parse-schedule'
+          };
+        } catch {
+          return {
+            ok: false,
+            needsConfig: true,
+            error: 'ยังไม่ได้ตั้งค่าคีย์ AI (หรือออฟไลน์อยู่)'
+          };
+        }
+      }
+
       function getStatusSummary() {
         const sess = loadCloudSession();
         if (!statusState.reachable) {
@@ -7390,6 +7501,9 @@ Script.complete();`;
         clearCloudAnnouncements,
         pushScheduleToCloud,
         pushSettingsToCloud,
+        getSavedGeminiKey,
+        saveGeminiKey,
+        extractScheduleFromImage,
         getStatusSummary
       };
     })();
@@ -7862,7 +7976,10 @@ Script.complete();`;
             </button>
             <div class="schedule-img-meta">
               <span class="schedule-img-title">${escapeHtml(item.title || 'ตารางเรียน')}</span>
-              <button type="button" class="ghost-btn danger-text" style="padding:3px 8px;font-size:0.74rem;" data-del-sched-img="${escapeHtml(item.id)}">ลบ</button>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
+                <button type="button" class="mini-pill-btn" data-ai-sched-img="${escapeHtml(item.id)}" title="ให้ AI อ่านและเพิ่มวิชาจากรูปนี้">🤖 อ่านวิชา</button>
+                <button type="button" class="ghost-btn danger-text" style="padding:3px 8px;font-size:0.74rem;" data-del-sched-img="${escapeHtml(item.id)}">ลบ</button>
+              </div>
             </div>
           </div>
         `
@@ -7889,6 +8006,13 @@ Script.complete();`;
           if (!container) return;
           container.querySelectorAll('[data-view-sched-img]').forEach((btn) => {
             btn.addEventListener('click', () => openScheduleImageViewer(btn.getAttribute('data-view-sched-img')));
+          });
+          container.querySelectorAll('[data-ai-sched-img]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const targetId = btn.getAttribute('data-ai-sched-img');
+              const found = state.scheduleImages.find((x) => x.id === targetId);
+              if (found) void runAiExtractOnImage(found);
+            });
           });
           container.querySelectorAll('[data-del-sched-img]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -8290,7 +8414,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.3 พร้อมโหลด';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.4 พร้อมโหลด';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -8867,23 +8991,136 @@ Script.complete();`;
         document.getElementById('openUploadTabBtn')?.addEventListener('click', () => switchTab('upload'));
         document.getElementById('gotoScheduleAfterUploadBtn')?.addEventListener('click', () => switchTab('schedule'));
 
+        const mergeExtractedSchedule = (extracted) => {
+          let addedCount = 0;
+          for (const dayIdx of ALL_DAYS_ORDER) {
+            const incoming = extracted.schedule[dayIdx] || [];
+            if (incoming.length === 0) continue;
+            const existing = state.schedule[dayIdx] || [];
+            const merged = [...existing];
+            for (const item of incoming) {
+              const dup = merged.some(
+                (ex) =>
+                  ex.subject.trim().toLowerCase() === item.subject.trim().toLowerCase() &&
+                  ex.startTime === item.startTime
+              );
+              if (!dup) {
+                merged.push(item);
+                addedCount++;
+              }
+            }
+            state.schedule[dayIdx] = sortClasses(merged);
+          }
+          if (extracted.outfitMap) {
+            state.outfitMap = { ...state.outfitMap, ...extracted.outfitMap };
+            saveOutfitMap(state.outfitMap);
+          }
+          saveSchedule(state.schedule);
+          return addedCount;
+        };
+
+        async function runAiExtractOnImage(imageItem) {
+          const aiStatus = document.getElementById('aiScheduleStatusBox');
+          const keyBox = document.getElementById('aiKeySetupBox');
+          if (!sb || !imageItem?.dataUrl) return;
+          if (aiStatus) {
+            aiStatus.innerHTML = `⏳ <strong>AI กำลังอ่านตารางเรียนจากรูป "${escapeHtml(imageItem.title)}"...</strong>`;
+          }
+          const aiRes = await sb.extractScheduleFromImage(imageItem.dataUrl);
+          if (!aiRes.ok) {
+            if (aiRes.needsConfig) {
+              keyBox?.classList.remove('hidden');
+              if (aiStatus) {
+                aiStatus.innerHTML = '🔑 <strong>บันทึกรูปแล้ว!</strong> หากต้องการให้ AI เพิ่มวิชาอัตโนมัติ ให้ใส่ Gemini API Key ด้านล่าง (หรือกด <strong>"📋 คัดลอก Prompt AI"</strong>)';
+              }
+              showToast('บันทึกรูปแล้ว — ใส่ Gemini Key ด้านล่างเพื่อให้ AI เพิ่มวิชาอัตโนมัติ');
+            } else {
+              if (aiStatus) {
+                aiStatus.innerHTML = `⚠️ <strong>AI อ่านรูปไม่สำเร็จ:</strong> ${escapeHtml(aiRes.error || 'เกิดข้อผิดพลาด')}`;
+              }
+              showToast(aiRes.error || 'AI อ่านรูปไม่สำเร็จ');
+            }
+            return;
+          }
+
+          const parsed = parseUploadedScheduleJson(aiRes.rawText);
+          if (!parsed.ok || parsed.classCount === 0) {
+            if (aiStatus) {
+              aiStatus.innerHTML = `⚠️ AI อ่านข้อมูลจากรูปไม่พบรายวิชา (${escapeHtml(parsed.error || 'ลองใช้รูปที่ชัดขึ้น')})`;
+            }
+            showToast('AI ไม่พบรายวิชาที่ชัดเจนในรูปนี้');
+            return;
+          }
+
+          const addedCount = mergeExtractedSchedule(parsed);
+          keyBox?.classList.add('hidden');
+          renderAll();
+
+          let cloudMsg = '';
+          if (state.session?.role === 'admin') {
+            const syncRes = await sb.pushScheduleToCloud(state.schedule, state.outfitMap, THAI_DAYS);
+            if (syncRes?.synced) cloudMsg = ' • ☁️ ซิงค์ขึ้น Supabase แล้ว';
+          }
+
+          if (aiStatus) {
+            aiStatus.innerHTML = `✅ <strong>AI อ่านรูปและเพิ่มวิชาเข้าตารางสำเร็จ!</strong> เพิ่มใหม่ <strong>${addedCount} วิชา</strong> (พบในรูป ${parsed.classCount} วิชา: ${escapeHtml(parsed.daySummary)})${cloudMsg}`;
+          }
+          showToast(`🤖 AI เพิ่มวิชาจากรูปเข้าตาราง ${addedCount} วิชาเรียบร้อยแล้ว!`);
+        }
+
+        const aiKeyInput = document.getElementById('aiGeminiKeyInput');
+        if (aiKeyInput && sb) {
+          const existingKey = sb.getSavedGeminiKey();
+          if (existingKey) aiKeyInput.value = existingKey;
+        }
+
+        document.getElementById('saveAiKeyAndRunBtn')?.addEventListener('click', () => {
+          if (!sb) return;
+          const keyVal = document.getElementById('aiGeminiKeyInput')?.value?.trim() || '';
+          if (!keyVal) {
+            showToast('กรุณาวาง Gemini API Key ก่อนครับ');
+            return;
+          }
+          sb.saveGeminiKey(keyVal);
+          showToast('บันทึก Gemini API Key แล้ว กำลังให้ AI อ่านรูป...');
+          const latest = state.scheduleImages[0];
+          if (latest) {
+            void runAiExtractOnImage(latest);
+          } else {
+            document.getElementById('aiKeySetupBox')?.classList.add('hidden');
+          }
+        });
+
+        document.getElementById('copyAiSchedulePromptBtn')?.addEventListener('click', async () => {
+          const promptText = [
+            'ช่วยอ่านรูปตารางเรียนนี้แล้วแปลงเป็น JSON รูปแบบนี้ให้หน่อย (0=อาทิตย์,1=จันทร์,2=อังคาร,3=พุธ,4=พฤหัส,5=ศุกร์,6=เสาร์):',
+            '{"schedule":{"1":[{"subject":"ชื่อวิชา","code":"รหัสวิชา","startTime":"08:30","endTime":"10:30","room":"ห้อง","teacher":"อาจารย์"}]}}'
+          ].join('\n');
+          try {
+            await navigator.clipboard.writeText(promptText);
+            showToast('📋 คัดลอก Prompt แล้ว! ส่งรูปพร้อมข้อความนี้ใน ChatGPT/Gemini แล้วเอา JSON มาวางที่แท็บอัพโหลดได้เลย');
+          } catch {
+            window.prompt('คัดลอก Prompt นี้:', promptText);
+          }
+        });
+
         const handleScheduleImageFiles = async (fileList, inputEl) => {
           const files = Array.from(fileList || []).filter((f) => f && f.type?.startsWith('image/'));
           if (files.length === 0) return;
           let added = 0;
+          let latestAdded = null;
           for (const file of files) {
             try {
               const dataUrl = await compressScheduleImageFile(file);
               const cleanTitle = (file.name || '').replace(/\.[^.]+$/, '') || `ตารางเรียน (${state.scheduleImages.length + 1})`;
-              state.scheduleImages = [
-                {
-                  id: `sched-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  title: cleanTitle.slice(0, 48),
-                  dataUrl,
-                  addedAt: new Date().toISOString()
-                },
-                ...state.scheduleImages
-              ].slice(0, 6);
+              const newItem = {
+                id: `sched-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                title: cleanTitle.slice(0, 48),
+                dataUrl,
+                addedAt: new Date().toISOString()
+              };
+              state.scheduleImages = [newItem, ...state.scheduleImages].slice(0, 6);
+              if (!latestAdded) latestAdded = newItem;
               added++;
             } catch { }
           }
@@ -8891,7 +9128,10 @@ Script.complete();`;
           if (added > 0) {
             saveScheduleImages(state.scheduleImages);
             renderScheduleSection();
-            showToast(`🖼️ เพิ่มรูปตารางเรียน ${added} รูปเรียบร้อยแล้ว! แตะที่รูปเพื่อขยายดูได้`);
+            showToast(`🖼️ เพิ่มรูปตารางเรียน ${added} รูปแล้ว! กำลังให้ AI อ่านเพิ่มวิชาอัตโนมัติ...`);
+            if (latestAdded) {
+              void runAiExtractOnImage(latestAdded);
+            }
           } else {
             showToast('ไม่สามารถอ่านรูปภาพนี้ได้ กรุณาลองเลือกไฟล์ JPG หรือ PNG');
           }
@@ -9913,6 +10153,16 @@ Script.complete();`;
         updateClockAndCountdown();
         setInterval(updateClockAndCountdown, 1000);
         registerServiceWorker();
+        window.__onAndroidApkUpdate = (verName, dlUrl) => {
+          const banner = document.getElementById('devAnnouncementBanner');
+          const tEl = document.getElementById('devAnnouncementTitle');
+          const bEl = document.getElementById('devAnnouncementBody');
+          if (banner && tEl && bEl && dlUrl) {
+            tEl.textContent = `🆕 มี APK เวอร์ชัน ${verName} ใหม่พร้อมอัปเดต`;
+            bEl.innerHTML = `<a href="${escapeHtml(dlUrl)}" style="color:inherit;font-weight:800;text-decoration:underline;">แตะที่นี่เพื่อดาวน์โหลดไฟล์อัปเดตเวอร์ชันใหม่</a>`;
+            banner.classList.remove('hidden');
+          }
+        };
         void syncWithSupabase(false);
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
