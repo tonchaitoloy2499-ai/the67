@@ -3500,7 +3500,7 @@ select {
         <div>
           <div class="install-hero-title">
             <strong>แอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.6</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.7</span>
           </div>
           <p id="installBannerSub">ติดตั้งลงมือถือเพื่อรับแจ้งเตือนตรงเวลา และใช้วิดเจ็ตหน้าจอหลัก</p>
         </div>
@@ -4428,6 +4428,24 @@ select {
           <button id="viewerDownloadImgBtn" class="pill-btn" type="button"><i class="fi fi-rr-download"></i> บันทึกรูป</button>
           <button id="viewerDoneBtn" class="pill-btn pill-btn-dark" type="button">ปิดหน้าต่าง</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Open Notification Permission Modal (Web Browsers) -->
+  <div id="firstNotifPromptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="firstNotifPromptTitle">
+    <div class="modal-card bento-panel" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="firstNotifPromptTitle"><i class="fi fi-rr-bell"></i> เปิดรับการแจ้งเตือนห้อง 2/10</h3>
+        <button id="closeFirstNotifBtn" class="icon-btn" type="button" aria-label="ปิดหน้าต่างแจ้งเตือน"><i class="fi fi-rr-cross"></i></button>
+      </div>
+      <p style="margin:0 0 14px;font-size:0.88rem;line-height:1.55;color:var(--text-secondary);">
+        อนุญาตให้เบราว์เซอร์แสดงการแจ้งเตือน เพื่อให้คุณเห็นประกาศด่วนจากผู้พัฒนา และแจ้งเตือนเตรียมชุดรอบ <strong>18:00 น.</strong> / <strong>05:00 น.</strong> ทันทีเมื่อเปิดแอป
+      </p>
+      <div class="modal-actions" style="justify-content:flex-end;gap:8px;">
+        <button id="laterFirstNotifBtn" class="ghost-btn" type="button">ไว้ทีหลัง</button>
+        <button id="allowFirstNotifBtn" class="pill-btn pill-btn-dark" type="button"><i class="fi fi-rr-bell"></i> อนุญาตแจ้งเตือน</button>
       </div>
     </div>
   </div>
@@ -7034,10 +7052,12 @@ Script.complete();`;
               created_by: sess.userId || null
             }
           });
-          if (res.ok && Array.isArray(res.data) && res.data[0]?.id) {
-            try { localStorage.setItem(SB_LAST_ANNOUNCE_KEY, String(res.data[0].id)); } catch { }
+          const insertedId = Array.isArray(res.data) && res.data[0]?.id ? String(res.data[0].id) : '';
+          if (insertedId) {
+            try { localStorage.setItem(SB_LAST_ANNOUNCE_KEY, insertedId); } catch { }
+            try { window.AndroidBridge?.markAnnouncementSeen?.(insertedId); } catch { }
           }
-          return { synced: res.ok, status: res.status };
+          return { synced: res.ok, status: res.status, id: insertedId };
         } catch (err) {
           return { synced: false, reason: err?.message || 'network-error' };
         }
@@ -8037,7 +8057,7 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.6';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.7';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
@@ -8985,19 +9005,44 @@ Script.complete();`;
           } catch { }
         };
 
+        const publishAlertToEveryone = async (payload) => {
+          state.broadcast = { title: payload.title, body: payload.body, sentAt: new Date().toISOString() };
+          saveBroadcast(state.broadcast);
+          showInAppAlertBanner(payload);
+          broadcastToOpenDeviceTabs(payload);
+          let syncedCloud = false;
+          if (sb) {
+            const pubRes = await sb.pushAnnouncement({
+              title: payload.title,
+              body: payload.body,
+              emoji: '',
+              outfitKey: payload.targetOutfit?.id || 'general'
+            });
+            syncedCloud = Boolean(pubRes?.synced);
+          }
+          return syncedCloud;
+        };
+
         const triggerTestAlert = async (slot) => {
           if (!requireDeveloperForSend()) return;
           const permPromise = getNotificationPermissionState() === 'default'
             ? requestNotificationPermission()
             : Promise.resolve(getNotificationPermissionState());
           const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
-          showInAppAlertBanner(payload);
-          broadcastToOpenDeviceTabs(payload);
+          const syncPromise = publishAlertToEveryone(payload);
           await permPromise;
+          const syncedCloud = await syncPromise;
           renderAlertsSection();
           renderAuthAndDevUI();
           const result = await dispatchNotification(payload, state.settings, null);
-          explainNotificationOutcome(result, slot === 'evening' ? 'รอบเย็น 18:00' : 'รอบเช้า 05:00');
+          const label = slot === 'evening' ? 'รอบเย็น 18:00' : 'รอบเช้า 05:00';
+          if (syncedCloud && result.delivered) {
+            showToast(`ส่งแจ้งเตือนและประกาศถึงทุกคนแล้ว (${label})`);
+          } else if (syncedCloud) {
+            showToast(`ส่งประกาศขึ้นระบบให้เพื่อนห้อง 2/10 แล้ว (${label})`);
+          } else {
+            explainNotificationOutcome(result, label);
+          }
         };
 
         document.getElementById('testEveningBtn')?.addEventListener('click', () => triggerTestAlert('evening'));
@@ -9018,10 +9063,12 @@ Script.complete();`;
             : Promise.resolve(getNotificationPermissionState());
           const slot = new Date().getHours() >= 17 ? 'evening' : 'morning';
           const payload = buildNotificationPayload(slot, new Date(), state.schedule, state.outfitMap);
+          const syncPromise = publishAlertToEveryone(payload);
           await permPromise;
+          const syncedCloud = await syncPromise;
           const result = await dispatchNotification(payload, state.settings, null);
-          if (result.delivered) {
-            showToast(`ส่งแจ้งเตือนลงเครื่องแล้ว: ${payload.title}`);
+          if (syncedCloud || result.delivered) {
+            showToast(`ส่งแจ้งเตือนถึงทุกคนแล้ว: ${payload.title}`);
           } else {
             explainNotificationOutcome(result, payload.title);
           }
@@ -9600,6 +9647,7 @@ Script.complete();`;
             if (remote.latestAnnouncement !== undefined) {
               const ann = remote.latestAnnouncement;
               if (ann && ann.id) {
+                const annIdStr = String(ann.id);
                 const lastSeen = localStorage.getItem(sb.SB_LAST_ANNOUNCE_KEY);
                 const nextBroadcast = {
                   title: ann.title,
@@ -9611,7 +9659,10 @@ Script.complete();`;
                   saveBroadcast(nextBroadcast);
                   changed = true;
                 }
-                if (notifyOnNewAnnouncement && String(ann.id) !== String(lastSeen) && state.session) {
+                const createdMs = new Date(ann.created_at || 0).getTime();
+                const isRecentFirstSeen = !lastSeen && Number.isFinite(createdMs) && (Date.now() - createdMs) <= 12 * 3600 * 1000;
+                const isNewerThanSeen = Boolean(lastSeen) && annIdStr !== String(lastSeen);
+                if (annIdStr !== String(lastSeen) && (notifyOnNewAnnouncement || isRecentFirstSeen || isNewerThanSeen)) {
                   const payload = {
                     title: ann.title,
                     body: ann.body,
@@ -9621,7 +9672,15 @@ Script.complete();`;
                   showInAppAlertBanner(payload);
                   void dispatchNotification(payload, state.settings, null);
                 }
-                try { localStorage.setItem(sb.SB_LAST_ANNOUNCE_KEY, String(ann.id)); } catch { }
+                try { localStorage.setItem(sb.SB_LAST_ANNOUNCE_KEY, annIdStr); } catch { }
+                try { window.AndroidBridge?.markAnnouncementSeen?.(annIdStr); } catch { }
+              } else if (remote.announcementsOk) {
+                try { window.AndroidBridge?.markAnnouncementSeen?.('__none__'); } catch { }
+                if (state.broadcast) {
+                  state.broadcast = null;
+                  saveBroadcast(null);
+                  changed = true;
+                }
               }
             }
           } finally {
@@ -9670,6 +9729,48 @@ Script.complete();`;
             banner.classList.remove('hidden');
           }
         };
+        const markFirstNotifAsked = () => {
+          try { localStorage.setItem('room210_notif_first_prompt_v1', '1'); } catch { }
+        };
+        const closeFirstNotifModal = () => {
+          markFirstNotifAsked();
+          document.getElementById('firstNotifPromptModal')?.classList.add('hidden');
+        };
+        document.getElementById('closeFirstNotifBtn')?.addEventListener('click', closeFirstNotifModal);
+        document.getElementById('laterFirstNotifBtn')?.addEventListener('click', closeFirstNotifModal);
+        document.getElementById('firstNotifPromptModal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'firstNotifPromptModal') closeFirstNotifModal();
+        });
+        document.getElementById('allowFirstNotifBtn')?.addEventListener('click', async () => {
+          markFirstNotifAsked();
+          const res = await requestNotificationPermission();
+          document.getElementById('firstNotifPromptModal')?.classList.add('hidden');
+          renderAlertsSection();
+          renderAuthAndDevUI();
+          if (res === 'granted') {
+            showToast('เปิดสิทธิ์รับการแจ้งเตือนเรียบร้อยแล้ว');
+          } else if (res === 'denied') {
+            showToast('คุณสามารถเปิดสิทธิ์แจ้งเตือนภายหลังได้ที่ตั้งค่าเบราว์เซอร์');
+          }
+        });
+
+        const prevAndroidNotifCb = window.__onAndroidNotifPermission;
+        window.__onAndroidNotifPermission = (permState) => {
+          if (typeof prevAndroidNotifCb === 'function') prevAndroidNotifCb(permState);
+          renderAlertsSection();
+          renderAuthAndDevUI();
+        };
+
+        if (!isStandaloneWidgetMode && !window.AndroidBridge && window.location.protocol !== 'file:') {
+          let askedBefore = false;
+          try { askedBefore = localStorage.getItem('room210_notif_first_prompt_v1') === '1'; } catch { }
+          if (!askedBefore && getNotificationPermissionState() === 'default') {
+            setTimeout(() => {
+              document.getElementById('firstNotifPromptModal')?.classList.remove('hidden');
+            }, 600);
+          }
+        }
+
         void syncWithSupabase(false);
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
@@ -9680,7 +9781,7 @@ Script.complete();`;
           if (document.visibilityState === 'visible') {
             void syncWithSupabase(true);
           }
-        }, 30000);
+        }, 10000);
 
         let sbPushTimer = null;
         window.addEventListener('room210:local-save', (ev) => {
@@ -9700,7 +9801,7 @@ Script.complete();`;
           try {
             const ch = new BroadcastChannel('room210_notify_channel');
             ch.addEventListener('message', (ev) => {
-              if (ev.data?.type === 'DEV_PUSH' && ev.data.payload && state.session) {
+              if (ev.data?.type === 'DEV_PUSH' && ev.data.payload) {
                 showInAppAlertBanner(ev.data.payload);
                 state.broadcast = loadBroadcast();
                 renderAuthAndDevUI();
@@ -9710,7 +9811,7 @@ Script.complete();`;
         }
 
         window.addEventListener('storage', (e) => {
-          if (e.key === 'room210_dev_push_event_v1' && e.newValue && state.session) {
+          if (e.key === 'room210_dev_push_event_v1' && e.newValue) {
             try {
               const parsed = JSON.parse(e.newValue);
               if (parsed?.payload) showInAppAlertBanner(parsed.payload);
