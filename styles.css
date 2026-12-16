@@ -262,6 +262,18 @@ select {
   box-shadow: 0 8px 20px rgba(5, 150, 105, 0.36);
 }
 
+.pill-btn-widget {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+}
+
+.pill-btn-widget:hover {
+  background: linear-gradient(135deg, #0369a1, #1d4ed8);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34);
+}
+
 .ghost-btn {
   display: inline-flex;
   align-items: center;
@@ -1102,7 +1114,7 @@ select {
   border-radius: 22px;
   box-shadow: var(--shadow-soft);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   scroll-margin-top: 16px;
 }
@@ -1412,6 +1424,51 @@ select {
 
 .file-label {
   cursor: pointer;
+}
+
+/* Schedule JSON Upload Tab */
+.upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px 16px;
+  border-radius: 20px;
+  border: 2px dashed color-mix(in srgb, #0284c7 48%, var(--border-soft));
+  background: color-mix(in srgb, var(--tile-blue) 42%, var(--bg-surface));
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.is-dragover {
+  border-color: var(--charcoal);
+  transform: translateY(-1px);
+}
+
+.upload-textarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.upload-preview-box {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-subtle);
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 
 /* Camera Detector Tab */

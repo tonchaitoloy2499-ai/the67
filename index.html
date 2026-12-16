@@ -295,6 +295,18 @@
       box-shadow: 0 8px 20px rgba(5, 150, 105, 0.36);
     }
 
+    .pill-btn-widget {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+    }
+
+    .pill-btn-widget:hover {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34);
+    }
+
     .ghost-btn {
       display: inline-flex;
       align-items: center;
@@ -1142,7 +1154,7 @@
       border-radius: 22px;
       box-shadow: var(--shadow-soft);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 6px;
       scroll-margin-top: 16px;
     }
@@ -1459,6 +1471,51 @@
 
     .file-label {
       cursor: pointer;
+    }
+
+    /* Schedule JSON Upload Tab */
+    .upload-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 24px 16px;
+      border-radius: 20px;
+      border: 2px dashed color-mix(in srgb, #0284c7 48%, var(--border-soft));
+      background: color-mix(in srgb, var(--tile-blue) 42%, var(--bg-surface));
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-dropzone:hover,
+    .upload-dropzone.is-dragover {
+      border-color: var(--charcoal);
+      transform: translateY(-1px);
+    }
+
+    .upload-textarea {
+      width: 100%;
+      min-height: 170px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    .upload-preview-box {
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      font-size: 0.85rem;
+      line-height: 1.55;
     }
 
     /* Camera Detector Tab */
@@ -3277,7 +3334,7 @@
         <div>
           <div class="install-hero-title">
             <strong>ดาวน์โหลดแอป Android (.apk) ชุดห้อง 2/10</strong>
-            <span id="installReadyBadge" class="install-ready-pill">APK v1.1 พร้อมโหลด</span>
+            <span id="installReadyBadge" class="install-ready-pill">APK v1.2 พร้อมโหลด</span>
           </div>
           <p id="installBannerSub">กดปุ่มสีเขียว "🤖 ดาวน์โหลดแอป Android (.apk)" เพื่อติดตั้งลงมือถือ Android ได้ทันที หรือเลือกโหลดไฟล์เว็บออฟไลน์ (.html)
           </p>
@@ -3414,8 +3471,8 @@
               <span class="phone-dock-label">กดแจ้งเตือน</span>
             </button>
             <button id="homeDockPinBtn" type="button" class="phone-dock-btn">
-              <span class="phone-dock-icon">⬇️</span>
-              <span class="phone-dock-label">โหลดลงเครื่อง</span>
+              <span class="phone-dock-icon">📌</span>
+              <span class="phone-dock-label">เพิ่มวิดเจ็ต</span>
             </button>
             <button id="homeDockDetectBtn" type="button" class="phone-dock-btn" data-goto-tab="detector">
               <span class="phone-dock-icon">📷</span>
@@ -3439,6 +3496,7 @@
           </div>
 
           <div class="home-widget-quick-grid">
+            <button id="homePinAndroidWidgetBtn" class="pill-btn pill-btn-widget" type="button">📌 เพิ่มวิดเจ็ตลงหน้าจอหลักมือถือ</button>
             <a id="homeDownloadApkBtn" class="pill-btn pill-btn-apk" href="./PTECH-Room-2-10.apk"
               download="PTECH-Room-2-10.apk">🤖 โหลดแอป Android (.apk)</a>
             <button id="homeWidgetNotifyBtn" class="pill-btn pill-btn-dark" type="button">🔔 กดส่งแจ้งเตือนชุด</button>
@@ -3446,6 +3504,7 @@
             <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn">🪟
               เปิดหน้าต่างวิดเจ็ต</a>
             <button id="homeDevNotifyBtn" class="pill-btn" type="button">🛠️ แจ้งเตือนผู้พัฒนา</button>
+            <button id="homeOpenHomeScreenBtn" class="ghost-btn hidden" type="button">🏠 ไปหน้าจอหลัก (Home) เพื่อลากวิดเจ็ต</button>
           </div>
 
           <div class="os-steps" style="margin-top:0;">
@@ -3630,6 +3689,10 @@
         <span>📚</span>
         <span>ตารางเรียน (<span id="totalClassCountBadge">0</span>)</span>
       </button>
+      <button class="tab-btn" type="button" data-tab="upload">
+        <span>📤</span>
+        <span>อัพโหลดตาราง (JSON)</span>
+      </button>
       <button class="tab-btn" type="button" data-tab="detector">
         <span>📷</span>
         <span>ตรวจสีเสื้อ (กล่อง Detect)</span>
@@ -3657,6 +3720,7 @@
               <button id="viewDailyBtn" class="seg-btn active" type="button">รายวัน</button>
               <button id="viewWeeklyBtn" class="seg-btn" type="button">รวมทั้งสัปดาห์</button>
             </div>
+            <button id="openUploadTabBtn" class="pill-btn" type="button">📤 อัพโหลด JSON</button>
             <button id="addClassBtn" class="pill-btn pill-btn-dark" type="button">+ เพิ่มวิชาเรียน</button>
           </div>
         </div>
@@ -3681,9 +3745,45 @@
             <button id="exportJsonBtn" class="ghost-btn" type="button">⬇ ส่งออก JSON</button>
             <label class="ghost-btn file-label">
               ⬆ นำเข้า JSON
-              <input id="importJsonInput" type="file" accept="application/json" hidden />
+              <input id="importJsonInput" type="file" accept=".json,.txt,application/json,text/plain" hidden />
             </label>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1.5: Dedicated Schedule JSON Upload Tab -->
+    <section id="tab-upload" class="tab-panel">
+      <div class="bento-panel" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="panel-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="bento-serif-title">📤 อัพโหลดตารางเรียน (ไฟล์ JSON)</h2>
+            <p>เลือกไฟล์ <code>.json</code> จากเครื่อง หรือวางโค้ด JSON ตารางเรียนโดยตรง รองรับทั้งไฟล์จากแอป, JSON รายวัน, Array รายวิชา และตาราง Supabase</p>
+          </div>
+          <button id="gotoScheduleAfterUploadBtn" class="pill-btn" type="button">📚 ดูตารางเรียน</button>
+        </div>
+
+        <label for="uploadTabFileInput" id="uploadJsonDropzone" class="upload-dropzone">
+          <span style="font-size:2rem;">📄</span>
+          <strong>แตะเพื่อเลือกไฟล์ตารางเรียน (.json / .txt) หรือลากไฟล์มาวางตรงนี้</strong>
+          <span style="font-size:0.82rem;color:var(--text-secondary);">ใช้ได้ทั้งบนมือถือ Android, APK และคอมพิวเตอร์ — เลือกไฟล์เสร็จแล้วระบบจะพรีวิวและอัพโหลดเข้าตารางทันที</span>
+          <span class="pill-btn pill-btn-dark">📂 เลือกไฟล์ JSON จากเครื่อง</span>
+          <input id="uploadTabFileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+        </label>
+
+        <div class="form-field">
+          <label for="uploadJsonTextarea">หรือวางข้อความ JSON ตารางเรียนตรงนี้แล้วกดปุ่มอัพโหลด:</label>
+          <textarea id="uploadJsonTextarea" class="upload-textarea" placeholder='ตัวอย่าง: { "1": [{ "subject": "ภาษาไทย", "startTime": "08:30", "endTime": "10:30", "room": "204" }] }'></textarea>
+        </div>
+
+        <div class="btn-row-wrap">
+          <button id="applyUploadJsonBtn" class="pill-btn pill-btn-dark" type="button">✅ อัพโหลดเข้าตารางเรียนเลย</button>
+          <button id="loadUploadTemplateBtn" class="pill-btn" type="button">📋 ใส่ตัวอย่าง JSON</button>
+          <button id="downloadUploadTemplateBtn" class="ghost-btn" type="button">⬇ โหลดไฟล์ตัวอย่าง .json</button>
+        </div>
+
+        <div id="uploadJsonStatusBox" class="upload-preview-box">
+          ℹ️ พร้อมรับไฟล์ตารางเรียน JSON — เมื่ออัพโหลดสำเร็จ ตารางเรียน วิดเจ็ตหน้าจอหลัก และข้อมูลบนอุปกรณ์จะอัปเดตทันที (หากล็อกอิน Admin บน Supabase จะซิงค์ขึ้นฐานข้อมูลด้วย)
         </div>
       </div>
     </section>
@@ -3939,6 +4039,9 @@
           </div>
 
           <div class="widget-stage-actions">
+            <button id="studioPinAndroidWidgetBtn" class="pill-btn pill-btn-widget" type="button">
+              📌 เพิ่มวิดเจ็ตลงหน้าจอหลักมือถือ
+            </button>
             <a href="./index.html?mode=widget" target="_blank" rel="noopener" class="pill-btn pill-btn-dark">
               🪟 เปิดหน้าต่างโหมดวิดเจ็ต
             </a>
@@ -4236,10 +4339,10 @@
         </div>
         <div id="guideStepAndroid" class="guide-step-item">
           <span id="guideTagAndroid" class="guide-device-tag hidden">เครื่องของคุณ (Android)</span><br />
-          <strong>🤖 Android (ติดตั้งไฟล์ APK โดยตรง):</strong><br />
+          <strong>🤖 Android (ติดตั้งไฟล์ APK &amp; เพิ่มวิดเจ็ตหน้าจอหลัก):</strong><br />
           1) แตะปุ่มสีเขียว <strong>"🤖 ดาวน์โหลดแอป Android (.apk)"</strong> ด้านบน แล้วเปิดไฟล์ <code>PTECH-Room-2-10.apk</code> เพื่อติดตั้ง<br />
-          2) หากระบบ Android / Play Protect เตือนเรื่องนักพัฒนาที่ไม่รู้จัก (เพราะเป็นแอปใช้ในห้อง ยังไม่ขึ้น Play Store) ให้แตะ <strong>"รายละเอียดเพิ่มเติม" → "ติดตั้งต่อไป"</strong> (ตัวแอปเชื่อมต่อเฉพาะฐานข้อมูลห้อง 2/10 แบบ HTTPS และเปิดดูข้อมูลที่บันทึกไว้แบบออฟไลน์ได้)<br />
-          3) หรือเปิดใน Chrome แล้วกดเมนู <strong>⋮ → "ติดตั้งแอป" (Install app)</strong> เพื่อเพิ่มลงหน้าจอโฮมได้ทันที
+          2) หากระบบ Android / Play Protect เตือนเรื่องนักพัฒนาที่ไม่รู้จัก (เพราะเป็นแอปใช้ในห้อง ยังไม่ขึ้น Play Store) ให้แตะ <strong>"รายละเอียดเพิ่มเติม" → "ติดตั้งต่อไป"</strong><br />
+          3) <strong>เพิ่มวิดเจ็ตบนหน้าจอหลัก Android:</strong> กดปุ่ม <strong>"📌 เพิ่มวิดเจ็ตลงหน้าจอหลักมือถือ"</strong> ในแอป หรือกดค้างพื้นที่ว่างบนหน้าจอหลักมือถือ → เลือก <strong>วิดเจ็ต (Widgets)</strong> → ลาก <strong>"ชุดวันนี้ ห้อง 2/10"</strong> ไปวางได้เลย
         </div>
         <div id="guideStepDesktop" class="guide-step-item">
           <span id="guideTagDesktop" class="guide-device-tag hidden">เครื่องของคุณ (คอมพิวเตอร์)</span><br />
@@ -4668,6 +4771,129 @@
         return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       }
 
+      function parseUploadedScheduleJson(rawInput) {
+        try {
+          let parsed = rawInput;
+          if (typeof rawInput === 'string') {
+            let cleaned = rawInput.replace(/^\uFEFF/, '').trim();
+            const fenceMatch = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+            if (fenceMatch) cleaned = fenceMatch[1].trim();
+            if (!cleaned) {
+              return { ok: false, error: 'กรุณาเลือกไฟล์ JSON หรือวางข้อความ JSON ก่อน' };
+            }
+            parsed = JSON.parse(cleaned);
+          }
+          if (!parsed || typeof parsed !== 'object') {
+            return { ok: false, error: 'รูปแบบ JSON ต้องเป็น Object หรือ Array ของรายวิชา' };
+          }
+
+          const nextSchedule = createEmptySchedule();
+          let nextOutfitMap = null;
+          const validColorIds = new Set(SUBJECT_COLORS.map((c) => c.id));
+
+          const dayAliasToIndex = (rawDay) => {
+            if (typeof rawDay === 'number' && Number.isInteger(rawDay) && rawDay >= 0 && rawDay <= 6) {
+              return rawDay;
+            }
+            const s = String(rawDay ?? '').trim().toLowerCase();
+            if (/^[0-6]$/.test(s)) return Number(s);
+            const map = {
+              sun: 0, sunday: 0, 'อาทิตย์': 0, 'วันอาทิตย์': 0, 'อา': 0, 'อา.': 0,
+              mon: 1, monday: 1, 'จันทร์': 1, 'วันจันทร์': 1, 'จ': 1, 'จ.': 1,
+              tue: 2, tuesday: 2, 'อังคาร': 2, 'วันอังคาร': 2, 'อ': 2, 'อ.': 2,
+              wed: 3, wednesday: 3, 'พุธ': 3, 'วันพุธ': 3, 'พ': 3, 'พ.': 3,
+              thu: 4, thursday: 4, 'พฤหัส': 4, 'พฤหัสบดี': 4, 'วันพฤหัสบดี': 4, 'พฤ': 4, 'พฤ.': 4,
+              fri: 5, friday: 5, 'ศุกร์': 5, 'วันศุกร์': 5, 'ศ': 5, 'ศ.': 5,
+              sat: 6, saturday: 6, 'เสาร์': 6, 'วันเสาร์': 6, 'ส': 6, 'ส.': 6
+            };
+            return Object.prototype.hasOwnProperty.call(map, s) ? map[s] : null;
+          };
+
+          const normalizeClassItem = (item, idx) => {
+            if (!item || typeof item !== 'object') return null;
+            const subject = String(item.subject || item.name || item.title || '').trim();
+            if (!subject) return null;
+            const color = validColorIds.has(item.color) ? item.color : SUBJECT_COLORS[idx % SUBJECT_COLORS.length].id;
+            return {
+              id: String(item.id || `imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`),
+              subject,
+              code: String(item.code || item.subjectCode || '').trim(),
+              startTime: String(item.startTime || item.start || '08:30').trim(),
+              endTime: String(item.endTime || item.end || '10:30').trim(),
+              room: String(item.room || item.location || '').trim(),
+              teacher: String(item.teacher || item.instructor || '').trim(),
+              color,
+              note: String(item.note || '').trim()
+            };
+          };
+
+          let recognized = false;
+          if (Array.isArray(parsed)) {
+            if (parsed.some((row) => row && typeof row === 'object' && ('day_of_week' in row || 'classes' in row))) {
+              recognized = true;
+              nextOutfitMap = { ...DEFAULT_DAY_OUTFITS };
+              parsed.forEach((row) => {
+                const dIdx = dayAliasToIndex(row.day_of_week ?? row.day);
+                if (dIdx === null) return;
+                if (row.outfit_key && OUTFIT_TYPES[row.outfit_key]) {
+                  nextOutfitMap[dIdx] = row.outfit_key;
+                }
+                if (Array.isArray(row.classes)) {
+                  const normalized = row.classes.map(normalizeClassItem).filter(Boolean);
+                  nextSchedule[dIdx] = sortClasses(normalized);
+                }
+              });
+            } else {
+              parsed.forEach((row, idx) => {
+                const dIdx = dayAliasToIndex(row?.day ?? row?.dayIndex ?? row?.day_of_week ?? row?.dayName);
+                const item = normalizeClassItem(row, idx);
+                if (dIdx !== null && item) {
+                  recognized = true;
+                  nextSchedule[dIdx].push(item);
+                }
+              });
+              for (const d of ALL_DAYS_ORDER) nextSchedule[d] = sortClasses(nextSchedule[d]);
+            }
+          } else {
+            const schedSource = parsed.schedule && typeof parsed.schedule === 'object' ? parsed.schedule : parsed;
+            for (const [k, val] of Object.entries(schedSource)) {
+              const dIdx = dayAliasToIndex(k);
+              if (dIdx !== null && Array.isArray(val)) {
+                recognized = true;
+                nextSchedule[dIdx] = sortClasses(val.map(normalizeClassItem).filter(Boolean));
+              }
+            }
+            if (parsed.outfitMap && typeof parsed.outfitMap === 'object') {
+              nextOutfitMap = { ...DEFAULT_DAY_OUTFITS };
+              for (const [k, val] of Object.entries(parsed.outfitMap)) {
+                const dIdx = dayAliasToIndex(k);
+                if (dIdx !== null && OUTFIT_TYPES[val]) {
+                  nextOutfitMap[dIdx] = val;
+                  recognized = true;
+                }
+              }
+            }
+          }
+
+          if (!recognized) {
+            return {
+              ok: false,
+              error: 'ไม่พบคีย์วัน (0–6 หรือ จันทร์–อาทิตย์) หรือโครงสร้างตารางเรียนใน JSON นี้'
+            };
+          }
+
+          const classCount = getTotalClassCount(nextSchedule);
+          const daySummary = ALL_DAYS_ORDER
+            .filter((d) => nextSchedule[d].length > 0)
+            .map((d) => `${THAI_DAYS[d].short} ${nextSchedule[d].length} วิชา`)
+            .join(' • ');
+
+          return { ok: true, schedule: nextSchedule, outfitMap: nextOutfitMap, classCount, daySummary };
+        } catch (err) {
+          return { ok: false, error: `อ่าน JSON ไม่สำเร็จ: ${err?.message || 'รูปแบบไม่ถูกต้อง'}` };
+        }
+      }
+
       function decodeSharePayload(token) {
         try {
           let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
@@ -4884,6 +5110,7 @@
         getSubjectColorHex,
         encodeSharePayload,
         decodeSharePayload,
+        parseUploadedScheduleJson,
         getOutfitIllustrationSVG
       };
     })();
@@ -6820,6 +7047,7 @@ Script.complete();`;
         getSubjectColorHex,
         encodeSharePayload,
         decodeSharePayload,
+        parseUploadedScheduleJson,
         getOutfitIllustrationSVG
       } = window.Room210.data;
 
@@ -7601,11 +7829,12 @@ Script.complete();`;
         if (banner) banner.classList.toggle('hidden', info.isStandalone || isAndroidApk || bannerDismissed);
         if (readyBadge) {
           readyBadge.classList.toggle('hidden', isAndroidApk);
-          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.1 พร้อมโหลด';
+          readyBadge.textContent = hasNative ? 'APK + ติดตั้ง 1 คลิก' : 'APK v1.2 พร้อมโหลด';
         }
         if (topBtn) topBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         if (studioBtn) studioBtn.classList.toggle('hidden', info.isStandalone || isAndroidApk);
         apkButtons.forEach((btn) => btn?.classList.toggle('hidden', isAndroidApk));
+        document.getElementById('homeOpenHomeScreenBtn')?.classList.toggle('hidden', !isAndroidApk);
 
         if (subEl) {
           if (hasNative) {
@@ -7898,10 +8127,30 @@ Script.complete();`;
         }
       }
 
+      function syncAndroidHomeWidget() {
+        const bridge = window.AndroidBridge;
+        if (!bridge || typeof bridge.syncWidgetData !== 'function') return;
+        try {
+          const firstClasses = {};
+          for (const d of ALL_DAYS_ORDER) {
+            const list = sortClasses(state.schedule[d] || []);
+            if (list.length > 0) {
+              const first = list[0];
+              firstClasses[String(d)] = `${first.startTime || '--:--'} • ${first.subject}${first.room ? ` (${first.room})` : ''}`;
+            }
+          }
+          bridge.syncWidgetData(JSON.stringify({
+            outfitMap: state.outfitMap,
+            firstClasses
+          }));
+        } catch { }
+      }
+
       function renderAll() {
         renderAuthAndDevUI();
         if (isStandaloneWidgetMode) {
           renderWidgetStudio();
+          syncAndroidHomeWidget();
           return;
         }
         renderHero();
@@ -7910,6 +8159,7 @@ Script.complete();`;
         renderAlertsSection();
         renderWidgetStudio();
         renderDetectorSection();
+        syncAndroidHomeWidget();
       }
 
       // ---------------- Camera Shirt Detector ----------------
@@ -8152,6 +8402,8 @@ Script.complete();`;
           renderScheduleSection();
         });
         document.getElementById('addClassBtn')?.addEventListener('click', () => openClassModal(null, state.selectedDay));
+        document.getElementById('openUploadTabBtn')?.addEventListener('click', () => switchTab('upload'));
+        document.getElementById('gotoScheduleAfterUploadBtn')?.addEventListener('click', () => switchTab('schedule'));
 
         document.getElementById('closeClassModalBtn')?.addEventListener('click', closeClassModal);
         document.getElementById('cancelClassModalBtn')?.addEventListener('click', closeClassModal);
@@ -8260,31 +8512,113 @@ Script.complete();`;
           void window.Room210.saveOrDownloadFile(JSON.stringify(payload, null, 2), 'room-2-10-schedule.json', 'application/json');
         });
 
-        document.getElementById('importJsonInput')?.addEventListener('change', async (e) => {
-          const file = e.target.files?.[0];
+        const applyScheduleFromJsonText = async (rawText) => {
+          const parsed = parseUploadedScheduleJson(rawText);
+          const statusBox = document.getElementById('uploadJsonStatusBox');
+          if (!parsed.ok) {
+            if (statusBox) {
+              statusBox.innerHTML = `⚠️ <strong>นำเข้าไม่สำเร็จ:</strong> ${escapeHtml(parsed.error)}`;
+            }
+            showToast(parsed.error);
+            return false;
+          }
+          state.schedule = parsed.schedule;
+          saveSchedule(state.schedule);
+          if (parsed.outfitMap) {
+            state.outfitMap = parsed.outfitMap;
+            saveOutfitMap(state.outfitMap);
+          }
+          renderAll();
+
+          let cloudMsg = '';
+          if (sb && state.session?.role === 'admin') {
+            const syncRes = await sb.pushScheduleToCloud(state.schedule, state.outfitMap, THAI_DAYS);
+            cloudMsg = syncRes?.synced
+              ? ' • ☁️ ซิงค์ขึ้นฐานข้อมูล Supabase แล้ว'
+              : ' • 💾 บันทึกในเครื่องแล้ว (ล็อกอิน Admin บน Supabase Auth เพื่อซิงค์ข้ามเครื่อง)';
+          } else {
+            cloudMsg = ' • 💾 บันทึกในแอปและวิดเจ็ตเครื่องนี้แล้ว';
+          }
+
+          if (statusBox) {
+            statusBox.innerHTML = `✅ <strong>อัพโหลดตารางเรียนสำเร็จ!</strong> พบทั้งหมด <strong>${parsed.classCount} วิชา</strong> (${escapeHtml(parsed.daySummary || 'อัปเดตชุดประจำวันแล้ว')})${cloudMsg}`;
+          }
+          showToast(`✅ อัพโหลดตารางเรียน ${parsed.classCount} วิชาเรียบร้อยแล้ว!`);
+          return true;
+        };
+
+        const handleJsonFilePick = async (file, inputEl) => {
           if (!file) return;
           try {
             const text = await file.text();
-            const parsed = JSON.parse(text);
-            if (!parsed.schedule) throw new Error('Invalid format');
-            const next = createEmptySchedule();
-            for (const d of ALL_DAYS_ORDER) {
-              if (Array.isArray(parsed.schedule[d])) {
-                next[d] = sortClasses(parsed.schedule[d]);
-              }
-            }
-            state.schedule = next;
-            saveSchedule(state.schedule);
-            if (parsed.outfitMap) {
-              state.outfitMap = { ...DEFAULT_DAY_OUTFITS, ...parsed.outfitMap };
-              saveOutfitMap(state.outfitMap);
-            }
-            renderAll();
-            showToast('นำเข้าตารางเรียนจากไฟล์ JSON เรียบร้อยแล้ว');
+            const textarea = document.getElementById('uploadJsonTextarea');
+            if (textarea) textarea.value = text;
+            await applyScheduleFromJsonText(text);
           } catch {
-            showToast('ไฟล์ JSON ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+            showToast('ไม่สามารถอ่านไฟล์นี้ได้ กรุณาเลือกไฟล์ .json อีกครั้ง');
           }
-          e.target.value = '';
+          if (inputEl) inputEl.value = '';
+        };
+
+        document.getElementById('importJsonInput')?.addEventListener('change', (e) => {
+          void handleJsonFilePick(e.target.files?.[0], e.target);
+        });
+
+        document.getElementById('uploadTabFileInput')?.addEventListener('change', (e) => {
+          void handleJsonFilePick(e.target.files?.[0], e.target);
+        });
+
+        const dropzoneEl = document.getElementById('uploadJsonDropzone');
+        if (dropzoneEl) {
+          ['dragenter', 'dragover'].forEach((evt) => {
+            dropzoneEl.addEventListener(evt, (ev) => {
+              ev.preventDefault();
+              dropzoneEl.classList.add('is-dragover');
+            });
+          });
+          ['dragleave', 'drop'].forEach((evt) => {
+            dropzoneEl.addEventListener(evt, (ev) => {
+              ev.preventDefault();
+              dropzoneEl.classList.remove('is-dragover');
+            });
+          });
+          dropzoneEl.addEventListener('drop', (ev) => {
+            const file = ev.dataTransfer?.files?.[0];
+            if (file) void handleJsonFilePick(file, null);
+          });
+        }
+
+        document.getElementById('applyUploadJsonBtn')?.addEventListener('click', async () => {
+          const raw = document.getElementById('uploadJsonTextarea')?.value || '';
+          const ok = await applyScheduleFromJsonText(raw);
+          if (ok) switchTab('schedule');
+        });
+
+        document.getElementById('loadUploadTemplateBtn')?.addEventListener('click', () => {
+          const templatePayload = {
+            room: '2/10',
+            outfitMap: state.outfitMap,
+            schedule: getTotalClassCount(state.schedule) > 0 ? state.schedule : SAMPLE_SCHEDULE
+          };
+          const textarea = document.getElementById('uploadJsonTextarea');
+          if (textarea) {
+            textarea.value = JSON.stringify(templatePayload, null, 2);
+          }
+          showToast('วางตัวอย่าง JSON ตารางเรียนให้แล้ว แก้ไขแล้วกด "อัพโหลดเข้าตารางเรียนเลย"');
+        });
+
+        document.getElementById('downloadUploadTemplateBtn')?.addEventListener('click', () => {
+          const templatePayload = {
+            room: '2/10',
+            exportedAt: new Date().toISOString(),
+            outfitMap: state.outfitMap,
+            schedule: getTotalClassCount(state.schedule) > 0 ? state.schedule : SAMPLE_SCHEDULE
+          };
+          void window.Room210.saveOrDownloadFile(
+            JSON.stringify(templatePayload, null, 2),
+            'room-2-10-schedule-template.json',
+            'application/json'
+          );
         });
 
         document.getElementById('requestPermissionBtn')?.addEventListener('click', async () => {
@@ -8636,9 +8970,32 @@ Script.complete();`;
           closeInstallGuideModal();
         };
 
+        const handlePinHomeScreenWidget = () => {
+          syncAndroidHomeWidget();
+          const bridge = window.AndroidBridge;
+          if (bridge && typeof bridge.pinHomeScreenWidget === 'function') {
+            const requested = bridge.pinHomeScreenWidget();
+            if (requested) {
+              showToast('📌 แตะ "เพิ่ม" บนหน้าต่างระบบ เพื่อวางวิดเจ็ตชุดห้อง 2/10 ลงหน้าจอหลักมือถือ!');
+              return;
+            }
+            openInstallGuideModal();
+            showToast('กดค้างพื้นที่ว่างบนหน้าจอหลักมือถือ → เลือก วิดเจ็ต → ลาก "ชุดวันนี้ ห้อง 2/10"');
+            return;
+          }
+          void triggerInstallPrompt();
+        };
+
         document.getElementById('bannerDirectDownloadBtn')?.addEventListener('click', downloadOfflineAppHtml);
         document.getElementById('homeInstallWidgetBtn')?.addEventListener('click', downloadOfflineAppHtml);
-        document.getElementById('homeDockPinBtn')?.addEventListener('click', downloadOfflineAppHtml);
+        document.getElementById('homeDockPinBtn')?.addEventListener('click', handlePinHomeScreenWidget);
+        document.getElementById('homePinAndroidWidgetBtn')?.addEventListener('click', handlePinHomeScreenWidget);
+        document.getElementById('studioPinAndroidWidgetBtn')?.addEventListener('click', handlePinHomeScreenWidget);
+        document.getElementById('homeOpenHomeScreenBtn')?.addEventListener('click', () => {
+          if (window.AndroidBridge && typeof window.AndroidBridge.openHomeScreen === 'function') {
+            window.AndroidBridge.openHomeScreen();
+          }
+        });
         document.getElementById('installPwaBtn')?.addEventListener('click', downloadOfflineAppHtml);
         document.getElementById('studioDirectDownloadBtn')?.addEventListener('click', downloadOfflineAppHtml);
         document.getElementById('guideDownloadAppBtn')?.addEventListener('click', downloadOfflineAppHtml);
@@ -8992,6 +9349,7 @@ Script.complete();`;
           checkIncomingShareHash();
           const h = window.location.hash;
           if (h === '#alerts') switchTab('alerts');
+          else if (h === '#upload') switchTab('upload');
           else if (h === '#widget') switchTab('widget');
           else if (h === '#detector') switchTab('detector');
           else if (h === '#schedule') switchTab('schedule');
